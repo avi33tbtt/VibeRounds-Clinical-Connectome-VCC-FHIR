@@ -1,0 +1,16 @@
+'use strict';
+// Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+const { spawnSync } = require('child_process');
+const path = require('path');
+
+const SELFTESTS = [
+  // e.g. 'src/connectome/schema.js',
+];
+
+let failed = 0;
+for (const rel of SELFTESTS) {
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', rel), '--selftest'], { stdio: 'inherit' });
+  if (r.status !== 0) { failed++; console.error('FAIL: ' + rel); } else { console.log('ok:   ' + rel); }
+}
+console.log(`\n${SELFTESTS.length} selftest(s), ${failed} failed`);
+process.exit(failed ? 1 : 0);

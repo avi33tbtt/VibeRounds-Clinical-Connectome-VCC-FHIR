@@ -1,0 +1,11 @@
+{
+  "name": "vcc-fhir",
+  "version": "0.0.1",
+  "description": "VibeRounds Clinical Connectome (FHIR edition). Prototype, synthetic data only, not for clinical use.",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node scripts/run-tests.js"
+  }
+}

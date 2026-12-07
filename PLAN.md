@@ -138,7 +138,7 @@ Signals are **read-only, explainable, deterministic**. Each signal states: rule 
 Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the acceptance check.
 
 ### Phase 0: Scaffold
-- [ ] **T-001 (S)** Repo scaffold: `package.json` (name `vcc-fhir`, node>=18, `npm test`), folders from §3, `README.md` (prototype banner, what/why), `NOTICE.md` (LOINC notice, SNOMED statement), `DECISIONS.md`, `CHANGES.md`, `.gitattributes` (`* -text`), `.gitignore`. *Done when:* `npm test` runs and passes (empty suite).
+- [x] **T-001 (S)** Repo scaffold: `package.json` (name `vcc-fhir`, node>=18, `npm test`), folders from §3, `README.md` (prototype banner, what/why), `NOTICE.md` (LOINC notice, SNOMED statement), `DECISIONS.md`, `CHANGES.md`, `.gitattributes` (`* -text`), `.gitignore`. *Done when:* `npm test` runs and passes (empty suite).
 - [ ] **T-002 (S)** Read the 3 "needed now" repos and write `docs/REUSE-MAP.md`: for each reusable file, what it does, its inputs/outputs, what to copy, what to skip. *Done when:* every file listed has path + commit + decision (copy/skip/reference).
 - [ ] **T-003 (S)** Copy chosen reusable modules into `vendor/` with provenance headers + `vendor/PROVENANCE.json` (repo, path, commit, sha256). *Done when:* selftest verifies every vendored file against its sha256.
 
@@ -203,7 +203,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 
 | Date | Task | Result | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-07 | T-001 | pass | Scaffold; `npm test` runs (0 selftests registered). |
 
 ---
 
