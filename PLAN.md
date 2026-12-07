@@ -130,6 +130,10 @@ Signals are **read-only, explainable, deterministic**. Each signal states: rule 
 - V-002: First milestone limited to **Diabetes (DM2) + Hypertension (HTN)**, matching existing Marketplace FHIR content.
 - V-003: VCC consumes Marketplace; it does not execute analytics. It links to them.
 - V-004: Signals are read-only; only `reviewed` rules may fire.
+- V-005: Other repos are never edited; reused code is copied to `vendor/` with provenance.
+- V-006: SNOMED release is never committed; demo subset + user-supplied RF2 loader.
+- V-007: ICD10 and RxNorm codes are carried as concepts (from Marketplace modules) but no terminology services are built for them in v1.
+- V-008: VCC links to analytic **ids** (with package+step provenance); it does not package or run analytics (finding from T-002).
 
 ---
 
@@ -139,8 +143,8 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 
 ### Phase 0: Scaffold
 - [x] **T-001 (S)** Repo scaffold: `package.json` (name `vcc-fhir`, node>=18, `npm test`), folders from §3, `README.md` (prototype banner, what/why), `NOTICE.md` (LOINC notice, SNOMED statement), `DECISIONS.md`, `CHANGES.md`, `.gitattributes` (`* -text`), `.gitignore`. *Done when:* `npm test` runs and passes (empty suite).
-- [ ] **T-002 (S)** Read the 3 "needed now" repos and write `docs/REUSE-MAP.md`: for each reusable file, what it does, its inputs/outputs, what to copy, what to skip. *Done when:* every file listed has path + commit + decision (copy/skip/reference).
-- [ ] **T-003 (S)** Copy chosen reusable modules into `vendor/` with provenance headers + `vendor/PROVENANCE.json` (repo, path, commit, sha256). *Done when:* selftest verifies every vendored file against its sha256.
+- [x] **T-002 (S)** Read the 3 "needed now" repos and write `docs/REUSE-MAP.md`: for each reusable file, what it does, its inputs/outputs, what to copy, what to skip. *Done when:* every file listed has path + commit + decision (copy/skip/reference).
+- [ ] **T-003 (S)** Copy the 3 modules chosen in REUSE-MAP §7 (lab-ranges.js, import-core.js, patient-graph-view.js) into `vendor/` with provenance headers + `vendor/PROVENANCE.json` (repo, path, commit, sha256). *Done when:* selftest verifies every vendored file against its sha256.
 
 ### Phase 1: Contracts
 - [ ] **T-010 (M)** Write `docs/CONTRACTS.md` and JSON Schemas for concept, edge, connectome (§5), plus `src/connectome/schema.js` validator. *Done when:* selftest accepts good fixtures and rejects ≥10 named bad cases (missing provenance, unknown class, `proposed` edge marked reviewed, etc.).
@@ -204,6 +208,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 | Date | Task | Result | Notes |
 |---|---|---|---|
 | 2026-12-07 | T-001 | pass | Scaffold; `npm test` runs (0 selftests registered). |
+| 2026-12-07 | T-002 | pass | Added docs/REUSE-MAP.md. Findings: analytics are referenced by id, not packaged; pathways use free-text condition terms. T-003 will vendor 3 files. |
 
 ---
 

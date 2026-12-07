@@ -8,3 +8,5 @@
 | V-004 | Signals are read-only; only `reviewed` rules may fire | Safety; clinical governance. |
 | V-005 | Other repos are never edited; reused code is copied to `vendor/` with provenance | Keeps provenance and avoids cross-repo breakage. |
 | V-006 | SNOMED release is never committed; demo subset + user-supplied RF2 loader | Licensing. |
+| V-007 | ICD10 and RxNorm codes are carried as concepts but no terminology services are built for them in v1 | Marketplace modules already use them; dropping them would lose data. |
+| V-008 | VCC links to analytic ids with package + step provenance; it does not package or run analytics | T-002 found analytics are referenced by id; logic lives in the apps. |
