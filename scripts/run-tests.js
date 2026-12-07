@@ -4,6 +4,7 @@ const { spawnSync } = require('child_process');
 const path = require('path');
 
 const SELFTESTS = [
+  'vendor/verify.js',
   // e.g. 'src/connectome/schema.js',
 ];
 
