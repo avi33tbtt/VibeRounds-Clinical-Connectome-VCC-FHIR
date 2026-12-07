@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-043: src/connectome/structural-edges.js (package -> concept and package -> package structural edges, deterministic, 175 on the real Marketplace); registered in scripts/run-tests.js; CONTRACTS.md structural-edge mapping; DECISIONS V-023.
+
 - Deploy stub (V-022, outside the task order): src/server/app.js (/health + ui/), ui/index.html, `npm start`, docs/DEPLOY-RENDER.md. T-070 still open.
 
 - T-042: src/marketplace/package-nodes.js (package nodes with verified source checksums + readCloneCommit); registered in scripts/run-tests.js; CONTRACTS.md package-node source note; DECISIONS V-021.

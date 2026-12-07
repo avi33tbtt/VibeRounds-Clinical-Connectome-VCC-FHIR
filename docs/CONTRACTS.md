@@ -70,6 +70,17 @@ Required: `id, type, class, from, to, context, evidence, provenance, status, ver
 So a machine-suggested edge can never be labelled `reviewed-clinical`, and a derived edge can never look human-reviewed.
 Not enforced: that the reviewer differs from the author (single-developer prototype; see PLAN backlog).
 
+**How the Marketplace becomes structural edges (T-043, `src/connectome/structural-edges.js`, V-023):**
+
+| Edge | Type | Read from | `context.note` |
+|---|---|---|---|
+| module -> concept (condition, lab, drug class, monitoring, complication, threshold) | `uses` | the module's own file | `role: <roles>`; roles that share a module, concept and source merge into one edge |
+| case analytic -> concept (drill code) | `reports-on` | the case **profile** file that names the code (the analytic has no file); one edge per profile | `role: drill-code; detail: <source>` |
+| package -> package (step, template, includes, module, element, analytic, group, member, input, includes-pathway) | `uses` | the owning package's file (cohort analytics: the manifest catalogue) | `link: <kind>`, plus `optional`, `requirement`, `fields`, `target version(s)` when the Marketplace states them |
+
+Edge ids are `edge|structural|<type>|<from>|<to>|<source tag>` (source tag = `module:<key>`, `profile:<key>` or `link:<kind>`). `provenance.source` is the file the statement was read from (with the tag for concept edges) and `provenance.sourceSha256` its verified checksum.
+Never made: cohort analytic -> concept (the metadata names the module only, so the analytic links to its module and no further), and CCIS package -> concept (CCIS field codes are local, V-020). A structural edge says "this package refers to this"; it is not a clinical claim.
+
 Rule that never changes: **co-occurrence of two concepts never creates a clinical relationship.**
 
 ## 4. Connectome (`vcc-fhir/connectome/1`)
