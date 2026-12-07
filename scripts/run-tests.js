@@ -7,7 +7,7 @@ const SELFTESTS = [
   'vendor/verify.js',
   'src/connectome/schema.js',
   'src/signals/rule-schema.js',
-  'src/terminology/loinc.js',
+  'src/marketplace/reader.js',
   // e.g. 'src/connectome/schema.js',
 ];
 

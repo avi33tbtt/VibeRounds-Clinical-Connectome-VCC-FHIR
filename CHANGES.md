@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-040: src/marketplace/reader.js (verified Marketplace reader, local clone or HTTP); registered in scripts/run-tests.js; removed src/marketplace/.gitkeep.
+
 - T-004: PLAN.md revised (visual Connectome explorer, Update-from-Marketplace, Reviewed-only / Show-all filter, fast-track order); DECISIONS.md V-014 to V-017.
 
 - T-012: src/signals/rule-schema.js (signal-rule/1, signal/1, condition grammar, wording check), 2 JSON schemas, 2 examples, CONTRACTS.md sections 5-6.

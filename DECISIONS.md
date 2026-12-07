@@ -19,3 +19,4 @@
 | V-015 | Update-from-Marketplace is the only mutating action: opt-in `--allow-refresh`, localhost, writes only to gitignored `cache/`, fails closed on checksum mismatch | Keeps the API read-only otherwise; released files stay immutable. |
 | V-016 | Review toggle is a view filter only and never affects signal firing; default `Show all` | V-004/V-013 remain the only authority on what may fire. |
 | V-017 | PLAN §7A fast-track order puts visual browsing + Update + filter ahead of terminology, FHIR extraction and signals | Gets a browsable Marketplace sooner; deferred work is not cancelled. |
+| V-018 | Marketplace reader verifies FHIR manifest files and all index artefacts, fails closed, refuses unsafe paths, serves only verified bytes; same code for local clone and HTTP | A matching checksum is the only integrity check available; an unverified read must be impossible, not just discouraged. |
