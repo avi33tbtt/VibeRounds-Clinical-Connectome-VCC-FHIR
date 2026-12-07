@@ -1,0 +1,309 @@
+{
+  "format": "vcc-fhir/terminology-subset/1",
+  "system": "http://loinc.org",
+  "name": "LOINC demo subset (DM2 / HTN)",
+  "version": "demo-1",
+  "status": "unverified",
+  "note": "Demo subset typed from memory for the DM2 + HTN prototype. Code shapes pass the LOINC mod-10 check digit, but display names and units are NOT verified against a LOINC release. Check against the official release before any use beyond demos. Units are example UCUM units from the sibling apps, not LOINC data. LOINC is copyright Regenstrief Institute (see NOTICE.md).",
+  "concepts": [
+    {
+      "code": "4548-4",
+      "display": "Hemoglobin A1c/Hemoglobin.total in Blood",
+      "kind": "observation",
+      "unit": "%",
+      "terms": [
+        "hba1c",
+        "a1c",
+        "hemoglobin a1c",
+        "glycated hemoglobin",
+        "glycohemoglobin"
+      ]
+    },
+    {
+      "code": "17856-6",
+      "display": "Hemoglobin A1c/Hemoglobin.total in Blood by HPLC",
+      "kind": "observation",
+      "unit": "%",
+      "terms": [
+        "hba1c",
+        "a1c",
+        "hplc",
+        "glycated hemoglobin"
+      ]
+    },
+    {
+      "code": "2339-0",
+      "display": "Glucose [Mass/volume] in Blood",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "glucose",
+        "blood glucose",
+        "blood sugar"
+      ]
+    },
+    {
+      "code": "2345-7",
+      "display": "Glucose [Mass/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "glucose",
+        "serum glucose",
+        "plasma glucose",
+        "blood sugar"
+      ]
+    },
+    {
+      "code": "1558-6",
+      "display": "Fasting glucose [Mass/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "fasting glucose",
+        "fbs",
+        "fasting blood sugar",
+        "glucose"
+      ]
+    },
+    {
+      "code": "38483-4",
+      "display": "Creatinine [Mass/volume] in Blood",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "creatinine",
+        "serum creatinine"
+      ]
+    },
+    {
+      "code": "2160-0",
+      "display": "Creatinine [Mass/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "creatinine",
+        "serum creatinine"
+      ]
+    },
+    {
+      "code": "33914-3",
+      "display": "Glomerular filtration rate/1.73 sq M.predicted [Volume Rate/Area] in Serum or Plasma by Creatinine-based formula (MDRD)",
+      "kind": "observation",
+      "unit": "mL/min/{1.73_m2}",
+      "terms": [
+        "egfr",
+        "gfr",
+        "glomerular filtration rate",
+        "mdrd",
+        "kidney function"
+      ]
+    },
+    {
+      "code": "62238-1",
+      "display": "Glomerular filtration rate/1.73 sq M.predicted [Volume Rate/Area] in Serum or Plasma by Creatinine-based formula (CKD-EPI)",
+      "kind": "observation",
+      "unit": "mL/min/{1.73_m2}",
+      "terms": [
+        "egfr",
+        "gfr",
+        "glomerular filtration rate",
+        "ckd-epi",
+        "ckd epi",
+        "kidney function"
+      ]
+    },
+    {
+      "code": "98979-8",
+      "display": "Glomerular filtration rate/1.73 sq M.predicted [Volume Rate/Area] in Serum, Plasma or Blood by Creatinine-based formula (CKD-EPI 2021)",
+      "kind": "observation",
+      "unit": "mL/min/{1.73_m2}",
+      "terms": [
+        "egfr",
+        "gfr",
+        "glomerular filtration rate",
+        "ckd-epi 2021",
+        "ckd epi",
+        "kidney function"
+      ]
+    },
+    {
+      "code": "9318-7",
+      "display": "Albumin/Creatinine [Mass Ratio] in Urine",
+      "kind": "observation",
+      "unit": "mg/g",
+      "terms": [
+        "uacr",
+        "acr",
+        "albumin creatinine ratio",
+        "urine albumin"
+      ]
+    },
+    {
+      "code": "14959-1",
+      "display": "Microalbumin/Creatinine [Mass Ratio] in Urine",
+      "kind": "observation",
+      "unit": "mg/g",
+      "terms": [
+        "uacr",
+        "acr",
+        "microalbumin",
+        "albumin creatinine ratio"
+      ]
+    },
+    {
+      "code": "85354-9",
+      "display": "Blood pressure panel with all children optional",
+      "kind": "panel",
+      "terms": [
+        "blood pressure",
+        "bp",
+        "bp panel"
+      ]
+    },
+    {
+      "code": "8480-6",
+      "display": "Systolic blood pressure",
+      "kind": "observation",
+      "unit": "mm[Hg]",
+      "terms": [
+        "systolic",
+        "sbp",
+        "blood pressure",
+        "bp"
+      ]
+    },
+    {
+      "code": "8462-4",
+      "display": "Diastolic blood pressure",
+      "kind": "observation",
+      "unit": "mm[Hg]",
+      "terms": [
+        "diastolic",
+        "dbp",
+        "blood pressure",
+        "bp"
+      ]
+    },
+    {
+      "code": "2093-3",
+      "display": "Cholesterol [Mass/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "total cholesterol",
+        "cholesterol",
+        "lipid"
+      ]
+    },
+    {
+      "code": "2085-9",
+      "display": "Cholesterol in HDL [Mass/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "hdl",
+        "hdl cholesterol",
+        "lipid"
+      ]
+    },
+    {
+      "code": "18262-6",
+      "display": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by Direct assay",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "ldl",
+        "ldl cholesterol",
+        "direct ldl",
+        "lipid"
+      ]
+    },
+    {
+      "code": "13457-7",
+      "display": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "ldl",
+        "ldl cholesterol",
+        "calculated ldl",
+        "lipid"
+      ]
+    },
+    {
+      "code": "2571-8",
+      "display": "Triglyceride [Mass/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mg/dL",
+      "terms": [
+        "triglyceride",
+        "triglycerides",
+        "tg",
+        "lipid"
+      ]
+    },
+    {
+      "code": "39156-5",
+      "display": "Body mass index (BMI) [Ratio]",
+      "kind": "observation",
+      "unit": "kg/m2",
+      "terms": [
+        "bmi",
+        "body mass index"
+      ]
+    },
+    {
+      "code": "29463-7",
+      "display": "Body weight",
+      "kind": "observation",
+      "unit": "kg",
+      "terms": [
+        "weight",
+        "body weight"
+      ]
+    },
+    {
+      "code": "8302-2",
+      "display": "Body height",
+      "kind": "observation",
+      "unit": "cm",
+      "terms": [
+        "height",
+        "body height"
+      ]
+    },
+    {
+      "code": "8867-4",
+      "display": "Heart rate",
+      "kind": "observation",
+      "unit": "/min",
+      "terms": [
+        "heart rate",
+        "pulse"
+      ]
+    },
+    {
+      "code": "2823-3",
+      "display": "Potassium [Moles/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mmol/L",
+      "terms": [
+        "potassium",
+        "k",
+        "serum potassium"
+      ]
+    },
+    {
+      "code": "2951-2",
+      "display": "Sodium [Moles/volume] in Serum or Plasma",
+      "kind": "observation",
+      "unit": "mmol/L",
+      "terms": [
+        "sodium",
+        "na",
+        "serum sodium"
+      ]
+    }
+  ]
+}

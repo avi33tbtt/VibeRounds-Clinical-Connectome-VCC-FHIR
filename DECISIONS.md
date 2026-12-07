@@ -15,3 +15,4 @@
 | V-011 | Each edge class has fixed allowed types and provenance origins; reviewed-clinical needs reviewer, evidence and context | A machine-suggested or derived edge can never look human-reviewed. |
 | V-012 | No separate missingWhen field in rules; the engine reports matched[] and missing[] for the concepts a rule reads | Simpler; "not found" is an absent condition. |
 | V-013 | Engine fires reviewed rules only; draft rules fire only in explicit demo mode and are labelled; retired never fire | Keeps V-004 true while letting demos run. |
+| V-014 | Demo terminology subsets are status unverified; official releases give real status and pin their version; search ties favour the shorter name then the code | Honest about what was checked; deterministic search. |

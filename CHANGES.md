@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-020: src/terminology/loinc.js, terminology/loinc-demo.json (26 demo concepts), docs/TERMINOLOGY.md.
+
 - T-012: src/signals/rule-schema.js (signal-rule/1, signal/1, condition grammar, wording check), 2 JSON schemas, 2 examples, CONTRACTS.md sections 5-6.
 
 - T-011: edge class rules in schema.js (type, origin, reviewer, evidence, context); CONTRACTS.md updated.

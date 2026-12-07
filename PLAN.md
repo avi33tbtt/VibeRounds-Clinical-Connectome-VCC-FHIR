@@ -137,6 +137,7 @@ Signals are **read-only, explainable, deterministic**. Each signal states: rule 
 - V-010: Node ids are `<system>|<code>` for concepts and `package|<type>|<key>` for packages. Edge class and status are paired (terminology/structural=derived; reviewed-clinical=reviewed|retired; proposed=proposed). Released connectomes may not contain proposed edges.
 - V-012: No separate missingWhen field. A rule that reads concepts is reported with matched[] and missing[] by the engine; "not found" rules use an absent condition.
 - V-013: The engine fires reviewed rules only. Draft rules fire only in an explicit demo mode and every signal carries ruleStatus. Retired rules never fire.
+- V-014: Demo terminology subsets have status unverified. Concepts loaded from an official release take their status from it and pin its version. Search ties go to the shorter name, then the code.
 - V-008: VCC links to analytic **ids** (with package+step provenance); it does not package or run analytics (finding from T-002).
 
 ---
@@ -156,7 +157,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 - [x] **T-012 (S)** Signal-rule + signal contracts and validator (`signal-rule/1`, `signal/1`); `when` grammar limited to: code present, code absent, value comparison, age range, recency window. *Done when:* selftest rejects any rule with free-form code/expressions.
 
 ### Phase 2: Terminology
-- [ ] **T-020 (M)** `src/terminology/loinc.js`: load a LOINC subset CSV/JSON, lookup by code, search by text. Ship a small **demo subset** (HbA1c 4548-4, glucose, creatinine, eGFR, BP panels 85354-9 / 8480-6 / 8462-4, lipids). *Done when:* selftest lookups + search pass.
+- [x] **T-020 (M)** `src/terminology/loinc.js`: load a LOINC subset CSV/JSON, lookup by code, search by text. Ship a small **demo subset** (HbA1c 4548-4, glucose, creatinine, eGFR, BP panels 85354-9 / 8480-6 / 8462-4, lipids). *Done when:* selftest lookups + search pass.
 - [ ] **T-021 (M)** `src/terminology/snomed.js`: loader for a user-supplied RF2 snapshot path (concepts, descriptions, IS-A relationships) → in-memory index; plus a tiny hand-made **demo subset** (DM2, HTN, CKD, related findings) clearly marked demo. Ancestor/descendant queries. *Done when:* selftest passes on demo subset; loader errors clearly if RF2 path missing.
 - [ ] **T-022 (S)** Terminology versioning: every concept lookup returns `{system, version}`; connectome nodes pin versions. *Done when:* selftest shows a version change is detected.
 - [ ] **T-023 (S)** Terminology → `terminology`-class edges generator (IS-A etc.) for chosen concept set. *Done when:* edges validate under T-010/T-011.
@@ -217,6 +218,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 | 2026-12-07 | T-010 | pass | schema.js validator (concept, package node, edge, connectome), generated JSON Schemas, docs/CONTRACTS.md + 3 examples; selftest has 28 bad cases. Class/status pairing already enforced; T-011 keeps the remaining class rules. |
 | 2026-12-07 | T-011 | pass | Class rules in schema.js: type per class, origin per class, reviewer/evidence/context for reviewed-clinical. Selftest now 42 bad cases + full class x type x status matrix. CONTRACTS.md updated. |
 | 2026-12-07 | T-012 | pass | src/signals/rule-schema.js: signal-rule/1 + signal/1 validators, closed condition grammar, order-wording check; selftest 44 bad cases. CONTRACTS.md §5-6, 2 schemas, 2 examples. missingWhen replaced by automatic matched/missing report (V-012). |
+| 2026-12-07 | T-020 | pass | src/terminology/loinc.js + terminology/loinc-demo.json (26 concepts, all pass LOINC check digit; names/units unverified) + Loinc.csv loader for the real release; docs/TERMINOLOGY.md. |
 
 ---
 
