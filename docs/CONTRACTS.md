@@ -31,7 +31,7 @@ A Marketplace item that the Connectome links to (V-008: linked by id, never run)
 | `packageType` | FHIR section: `pathway`, `analytic`, `disease-module`, `profile`. CCIS market (T-041b): `ccis-pathway`, `ccis-element`, `ccis-element-group`, `ccis-analytics-package`. |
 | `key` | Lowercase letters, digits, hyphens, and dots (dots are allowed for package keys only, because CCIS ids look like `dm.glycaemic-monitoring`). FHIR analytic keys are namespaced `case-<id>` / `cohort-<id>` (V-019). |
 | `title`, `version` | `version` may be `null` when the source file has none. |
-| `source` | `{ repo, path, commit (40 hex), sha256 (64 hex) }`. For an analytic, `path` is the Marketplace file that references it. |
+| `source` | `{ repo, path, commit (40 hex), sha256 (64 hex) }`. `commit` is the Marketplace commit the package was read from (supplied by the caller, it is not in `index.json`). `sha256` is the verified checksum of `path`. A FHIR analytic (case or cohort) has no file of its own, it is a catalogue entry, so its `path` is `fhir/manifest.json` and its `sha256` is the manifest's (V-021). |
 
 ## 3. Edge (`vcc-fhir/edge/1`)
 

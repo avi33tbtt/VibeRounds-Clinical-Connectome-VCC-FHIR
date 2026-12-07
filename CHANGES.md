@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-042: src/marketplace/package-nodes.js (package nodes with verified source checksums + readCloneCommit); registered in scripts/run-tests.js; CONTRACTS.md package-node source note; DECISIONS V-021.
+
 - T-041b: src/marketplace/ccis.js; schema.js package types + dotted package keys; CONTRACTS.md; regenerated docs/schemas/; coverage doc gains a CCIS section; scripts updated.
 
 - T-041: src/marketplace/concepts.js, scripts/gen-concept-coverage.js, docs/MARKETPLACE-CONCEPT-COVERAGE.md; registered in scripts/run-tests.js; PLAN adds T-041b.

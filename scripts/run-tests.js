@@ -10,6 +10,7 @@ const SELFTESTS = [
   'src/marketplace/reader.js',
   'src/marketplace/concepts.js',
   'src/marketplace/ccis.js',
+  'src/marketplace/package-nodes.js',
   // e.g. 'src/connectome/schema.js',
 ];
 
