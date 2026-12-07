@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-011: edge class rules in schema.js (type, origin, reviewer, evidence, context); CONTRACTS.md updated.
+
 - T-010: src/connectome/schema.js (contracts + validator), scripts/gen-schemas.js, docs/CONTRACTS.md, docs/schemas/, docs/examples/.
 
 - T-003: vendor/ (lab-ranges.js, import-core.js, patient-graph-view.js from case app 07b64c6), vendor/PROVENANCE.json, vendor/verify.js, scripts/vendor-copy.js.

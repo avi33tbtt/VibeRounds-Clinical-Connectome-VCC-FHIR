@@ -58,7 +58,17 @@ Required: `id, type, class, from, to, context, evidence, provenance, status, ver
 | `reviewed-clinical` | `reviewed`, `retired` |
 | `proposed` | `proposed` |
 
-**Not enforced yet (T-011):** which edge `type` each class may use; `reviewedBy`, non-empty `evidence` and non-empty `context` for `reviewed-clinical`; no `reviewedBy` on derived classes.
+**Class rules (enforced, T-011):**
+
+| Class | Allowed `type` | Allowed `provenance.origin` | `reviewedBy` | Also required |
+|---|---|---|---|---|
+| `terminology` | `is-a` | `terminology-release` | not allowed | |
+| `structural` | `uses`, `reports-on`, `requires-data`, `applies-to` | `marketplace-package` | not allowed | |
+| `reviewed-clinical` | `associated-with`, `monitored-by`, `treated-by`, `leads-to`, `risk-factor-for`, `interacts-with`, `screened-by` | `human-authored` | **required** (also when `retired`) | at least one `evidence` entry; non-empty `context` |
+| `proposed` | same clinical types | `human-authored` or `machine-suggested` | not allowed | |
+
+So a machine-suggested edge can never be labelled `reviewed-clinical`, and a derived edge can never look human-reviewed.
+Not enforced: that the reviewer differs from the author (single-developer prototype; see PLAN backlog).
 
 Rule that never changes: **co-occurrence of two concepts never creates a clinical relationship.**
 

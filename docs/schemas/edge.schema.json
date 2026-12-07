@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "vcc-fhir/edge/1",
   "title": "VCC-FHIR edge",
-  "description": "Cross-field rules (class/status pairing, no self-loop, node existence) are enforced by the JS validator. Class-specific rules arrive in T-011.",
+  "description": "Cross-field rules (class/status pairing, type and origin per class, reviewer/evidence/context for reviewed-clinical, no self-loop, node existence) are enforced by the JS validator, not by this schema.",
   "type": "object",
   "additionalProperties": false,
   "required": [

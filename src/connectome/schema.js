@@ -4,7 +4,7 @@
 //   S.validateNode(x) / S.validateEdge(x) / S.validateConnectome(x)  ->  { ok, errors: [{ code, path, message }] }
 // Strict: unknown properties are errors. The JS validator is the authority; docs/schemas/*.schema.json are generated from the
 // constants below (node scripts/gen-schemas.js) and checked by the selftest.
-// Class-specific edge rules (reviewer, evidence, context, type per class) are T-011 and are not here.
+// Edge class rules (T-011): type per class, origin per class, reviewer / evidence / context for reviewed-clinical.
 // Self-test:  node src/connectome/schema.js --selftest
 
 const FORMATS = {
@@ -31,6 +31,20 @@ const EDGE_TYPES = [
   'associated-with', 'monitored-by', 'treated-by', 'leads-to',    // clinical (reviewed-clinical / proposed)
   'risk-factor-for', 'interacts-with', 'screened-by'
 ];
+// Which edge types each class may use, and which provenance origins each class may claim (T-011).
+const CLINICAL_TYPES = ['associated-with', 'monitored-by', 'treated-by', 'leads-to', 'risk-factor-for', 'interacts-with', 'screened-by'];
+const CLASS_TYPES = {
+  terminology: ['is-a'],
+  structural: ['uses', 'reports-on', 'requires-data', 'applies-to'],
+  'reviewed-clinical': CLINICAL_TYPES,
+  proposed: CLINICAL_TYPES
+};
+const CLASS_ORIGINS = {
+  terminology: ['terminology-release'],
+  structural: ['marketplace-package'],
+  'reviewed-clinical': ['human-authored'],
+  proposed: ['human-authored', 'machine-suggested']
+};
 const EVIDENCE_TYPES = ['guideline', 'publication', 'marketplace-package', 'terminology', 'expert-opinion', 'other'];
 const PROVENANCE_ORIGINS = ['terminology-release', 'marketplace-package', 'human-authored', 'machine-suggested'];
 const SOURCE_KINDS = ['terminology', 'marketplace', 'fhir'];
@@ -118,7 +132,7 @@ const validateNode = n => { const c = ctx(); checkNode(c, n, '$'); return done(c
 function checkEdge(c, e, path) {
   if (!shape(c, e, path, ['id', 'type', 'class', 'from', 'to', 'context', 'evidence', 'provenance', 'status', 'version', 'createdBy'], ['reviewedBy'])) return;
   str(c, e.id, `${path}.id`, { re: RE.id, label: 'id' });
-  oneOf(c, e.type, EDGE_TYPES, `${path}.type`, 'unknown-edge-type');
+  const typeOk = oneOf(c, e.type, EDGE_TYPES, `${path}.type`, 'unknown-edge-type');
   const clsOk = oneOf(c, e.class, EDGE_CLASSES, `${path}.class`, 'unknown-class');
   const fromOk = str(c, e.from, `${path}.from`, { re: RE.id, label: 'from' });
   const toOk = str(c, e.to, `${path}.to`, { re: RE.id, label: 'to' });
@@ -147,6 +161,20 @@ function checkEdge(c, e, path) {
   const stOk = oneOf(c, e.status, EDGE_STATUSES, `${path}.status`, 'unknown-status');
   if (clsOk && stOk && !CLASS_STATUSES[e.class].includes(e.status))
     c.add('class-status-mismatch', `${path}.status`, `class "${e.class}" may only have status: ${CLASS_STATUSES[e.class].join(', ')}`);
+  // Class rules (T-011). Only reviewed-clinical edges are human-reviewed knowledge; every other class is machine-derived or a draft.
+  if (clsOk) {
+    if (typeOk && !CLASS_TYPES[e.class].includes(e.type))
+      c.add('type-not-allowed-for-class', `${path}.type`, `class "${e.class}" may only use types: ${CLASS_TYPES[e.class].join(', ')}`);
+    if (isObj(pr) && CLASS_ORIGINS[e.class] && typeof pr.origin === 'string' && PROVENANCE_ORIGINS.includes(pr.origin) && !CLASS_ORIGINS[e.class].includes(pr.origin))
+      c.add('origin-class-mismatch', `${path}.provenance.origin`, `class "${e.class}" needs provenance origin: ${CLASS_ORIGINS[e.class].join(' or ')}`);
+    if (e.class !== 'reviewed-clinical') {
+      if ('reviewedBy' in e) c.add('reviewer-not-allowed', `${path}.reviewedBy`, `class "${e.class}" cannot carry reviewedBy`);
+    } else {
+      if (!('reviewedBy' in e)) c.add('reviewer-required', `${path}.reviewedBy`, 'a reviewed-clinical edge needs reviewedBy');
+      if (Array.isArray(e.evidence) && e.evidence.length === 0) c.add('evidence-required', `${path}.evidence`, 'a reviewed-clinical edge needs at least one evidence entry');
+      if (isObj(e.context) && Object.keys(e.context).length === 0) c.add('context-required', `${path}.context`, 'a reviewed-clinical edge needs a non-empty context');
+    }
+  }
   if (!Number.isInteger(e.version) || e.version < 1) c.add('bad-value', `${path}.version`, 'version must be an integer >= 1');
   str(c, e.createdBy, `${path}.createdBy`, { max: 100, label: 'createdBy' });
   if ('reviewedBy' in e) str(c, e.reviewedBy, `${path}.reviewedBy`, { max: 100, label: 'reviewedBy' });
@@ -233,7 +261,7 @@ function jsonSchemas() {
   };
   const edge = {
     $schema: concept.$schema, $id: FORMATS.edge, title: 'VCC-FHIR edge',
-    description: 'Cross-field rules (class/status pairing, no self-loop, node existence) are enforced by the JS validator. Class-specific rules arrive in T-011.',
+    description: 'Cross-field rules (class/status pairing, type and origin per class, reviewer/evidence/context for reviewed-clinical, no self-loop, node existence) are enforced by the JS validator, not by this schema.',
     type: 'object', additionalProperties: false,
     required: ['id', 'type', 'class', 'from', 'to', 'context', 'evidence', 'provenance', 'status', 'version', 'createdBy'],
     properties: {
@@ -263,7 +291,7 @@ function jsonSchemas() {
 }
 
 module.exports = {
-  FORMATS, SYSTEMS, CONCEPT_STATUSES, PACKAGE_TYPES, EDGE_CLASSES, EDGE_STATUSES, CLASS_STATUSES, EDGE_TYPES, EVIDENCE_TYPES,
+  FORMATS, SYSTEMS, CONCEPT_STATUSES, PACKAGE_TYPES, EDGE_CLASSES, EDGE_STATUSES, CLASS_STATUSES, CLASS_TYPES, CLASS_ORIGINS, EDGE_TYPES, EVIDENCE_TYPES,
   PROVENANCE_ORIGINS, SOURCE_KINDS, CONNECTOME_STATUSES, CONTEXT_KEYS,
   conceptId, packageId, validateNode, validateEdge, validateConnectome, jsonSchemas
 };
@@ -327,7 +355,22 @@ module.exports.selftest = () => {
     ['released connectome without sources',  validateConnectome, released, x => { x.sources = []; }, 'missing-sources'],
     ['draft connectome with a checksum',    validateConnectome, draft,    x => { x.checksum = H; }, 'draft-with-checksum'],
     ['semver version malformed',            validateConnectome, draft,    x => { x.version = '1.0'; }, 'bad-value'],
-    ['not an object',                       validateEdge,     mkEdge(),   () => 'oops', 'not-object']
+    ['not an object',                       validateEdge,     mkEdge(),   () => 'oops', 'not-object'],
+    // T-011: class rules
+    ['terminology edge with a structural type', validateEdge,   isa,        x => { x.type = 'uses'; }, 'type-not-allowed-for-class'],
+    ['structural edge with a clinical type',  validateEdge,     mkEdge(),   x => { x.type = 'treated-by'; }, 'type-not-allowed-for-class'],
+    ['reviewed-clinical edge with is-a',      validateEdge,     clinical,   x => { x.type = 'is-a'; }, 'type-not-allowed-for-class'],
+    ['proposed edge with a structural type',  validateEdge,     proposed,   x => { x.type = 'uses'; }, 'type-not-allowed-for-class'],
+    ['terminology edge with a reviewer',      validateEdge,     isa,        x => { x.reviewedBy = 'r'; }, 'reviewer-not-allowed'],
+    ['structural edge with a reviewer',       validateEdge,     mkEdge(),   x => { x.reviewedBy = 'r'; }, 'reviewer-not-allowed'],
+    ['proposed edge with a reviewer',         validateEdge,     proposed,   x => { x.reviewedBy = 'r'; }, 'reviewer-not-allowed'],
+    ['reviewed-clinical edge without reviewer', validateEdge,   clinical,   x => { delete x.reviewedBy; }, 'reviewer-required'],
+    ['retired reviewed-clinical edge without reviewer', validateEdge, clinical, x => { x.status = 'retired'; delete x.reviewedBy; }, 'reviewer-required'],
+    ['reviewed-clinical edge without evidence', validateEdge,   clinical,   x => { x.evidence = []; }, 'evidence-required'],
+    ['reviewed-clinical edge with empty context', validateEdge, clinical,   x => { x.context = {}; }, 'context-required'],
+    ['reviewed-clinical edge from a machine', validateEdge,     clinical,   x => { x.provenance.origin = 'machine-suggested'; }, 'origin-class-mismatch'],
+    ['structural edge claiming human origin', validateEdge,     mkEdge(),   x => { x.provenance.origin = 'human-authored'; }, 'origin-class-mismatch'],
+    ['proposed edge claiming a terminology release', validateEdge, proposed, x => { x.provenance.origin = 'terminology-release'; }, 'origin-class-mismatch']
   ];
   assert.ok(bad.length >= 10);
   for (const [name, fn, base, mutate, code] of bad) {
@@ -338,10 +381,26 @@ module.exports.selftest = () => {
     for (const e of res.errors) assert.ok(e.code && e.path && e.message, 'every error has code, path, message');
   }
 
-  // every enumerated edge type, class and status is accepted where legal
-  for (const t of EDGE_TYPES) assert.ok(validateEdge(mkEdge({ type: t })).ok, `type ${t} accepted`);
-  for (const [cls, sts] of Object.entries(CLASS_STATUSES)) for (const st of sts) assert.ok(validateEdge(mkEdge({ class: cls, status: st })).ok, `${cls}/${st} accepted`);
-  for (const cls of EDGE_CLASSES) for (const st of EDGE_STATUSES) if (!CLASS_STATUSES[cls].includes(st)) assert.ok(!validateEdge(mkEdge({ class: cls, status: st })).ok, `${cls}/${st} refused`);
+  // class tables are consistent with the enumerations
+  assert.deepStrictEqual([...new Set(Object.values(CLASS_TYPES).flat())].sort(), [...EDGE_TYPES].sort(), 'every edge type belongs to a class and vice versa');
+  assert.deepStrictEqual(Object.keys(CLASS_TYPES).sort(), [...EDGE_CLASSES].sort());
+  assert.deepStrictEqual(Object.keys(CLASS_ORIGINS).sort(), [...EDGE_CLASSES].sort());
+  assert.deepStrictEqual(Object.keys(CLASS_STATUSES).sort(), [...EDGE_CLASSES].sort());
+
+  // a valid edge for every class x type x status combination, and refusal of the others
+  const validFor = (cls, type, status) => {
+    const o = { class: cls, type, status, provenance: { origin: CLASS_ORIGINS[cls][0], source: 'x' } };
+    if (cls === 'reviewed-clinical') Object.assign(o, { reviewedBy: 'r', context: { note: 'n' }, evidence: [{ type: 'other', ref: 'x' }] });
+    return mkEdge(o);
+  };
+  let combos = 0;
+  for (const cls of EDGE_CLASSES) for (const type of EDGE_TYPES) for (const status of EDGE_STATUSES) {
+    const legal = CLASS_TYPES[cls].includes(type) && CLASS_STATUSES[cls].includes(status);
+    assert.strictEqual(validateEdge(validFor(cls, type, status)).ok, legal, `${cls}/${type}/${status} should be ${legal ? 'accepted' : 'refused'}`);
+    combos++;
+  }
+  for (const cls of EDGE_CLASSES) for (const origin of PROVENANCE_ORIGINS)
+    assert.strictEqual(validateEdge(Object.assign(validFor(cls, CLASS_TYPES[cls][0], CLASS_STATUSES[cls][0]), { provenance: { origin, source: 'x' } })).ok, CLASS_ORIGINS[cls].includes(origin), `${cls} with origin ${origin}`);
 
   // generated JSON Schemas on disk are up to date, and the docs examples validate
   const root = path.join(__dirname, '..', '..');

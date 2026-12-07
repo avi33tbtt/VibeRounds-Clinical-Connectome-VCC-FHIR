@@ -150,7 +150,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 
 ### Phase 1: Contracts
 - [x] **T-010 (M)** Write `docs/CONTRACTS.md` and JSON Schemas for concept, edge, connectome (§5), plus `src/connectome/schema.js` validator. *Done when:* selftest accepts good fixtures and rejects ≥10 named bad cases (missing provenance, unknown class, `proposed` edge marked reviewed, etc.).
-- [ ] **T-011 (S)** Edge-class rules (class/status pairing already done in T-010): edge `type` allowed per class; `terminology`/`structural`/`proposed` edges cannot carry `reviewedBy`; `reviewed-clinical` requires evidence, reviewer and non-empty context. *Done when:* selftest covers each rule.
+- [x] **T-011 (S)** Edge-class rules (class/status pairing already done in T-010): edge `type` allowed per class; `terminology`/`structural`/`proposed` edges cannot carry `reviewedBy`; `reviewed-clinical` requires evidence, reviewer and non-empty context. *Done when:* selftest covers each rule.
 - [ ] **T-012 (S)** Signal-rule + signal contracts and validator (`signal-rule/1`, `signal/1`); `when` grammar limited to: code present, code absent, value comparison, age range, recency window. *Done when:* selftest rejects any rule with free-form code/expressions.
 
 ### Phase 2: Terminology
@@ -213,10 +213,12 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 | 2026-12-07 | T-002 | pass | Added docs/REUSE-MAP.md. Findings: analytics are referenced by id, not packaged; pathways use free-text condition terms. T-003 will vendor 3 files. |
 | 2026-12-07 | T-003 | pass | Vendored 3 files from case app commit 07b64c6 via scripts/vendor-copy.js; vendor/verify.js selftest registered (npm test: 1 selftest). |
 | 2026-12-07 | T-010 | pass | schema.js validator (concept, package node, edge, connectome), generated JSON Schemas, docs/CONTRACTS.md + 3 examples; selftest has 28 bad cases. Class/status pairing already enforced; T-011 keeps the remaining class rules. |
+| 2026-12-07 | T-011 | pass | Class rules in schema.js: type per class, origin per class, reviewer/evidence/context for reviewed-clinical. Selftest now 42 bad cases + full class x type x status matrix. CONTRACTS.md updated. |
 
 ---
 
 ## 9. BACKLOG (not in scope yet)
+- Require reviewer different from author (two-person review) once more than one person authors
 - SMART on FHIR launch flow and auth hardening
 - FHIR Subscriptions for event-driven evaluation
 - More diseases beyond DM2/HTN (CKD first, to match Marketplace `ckd`)

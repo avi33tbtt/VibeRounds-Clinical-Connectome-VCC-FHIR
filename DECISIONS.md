@@ -12,3 +12,4 @@
 | V-008 | VCC links to analytic ids with package + step provenance; it does not package or run analytics | T-002 found analytics are referenced by id; logic lives in the apps. |
 | V-009 | Vendored files are a provenance header plus untouched source bytes; refreshed only by scripts/vendor-copy.js | Lets verify.js prove both that nothing was hand-edited and that the source bytes are unchanged. |
 | V-010 | Node ids are system\|code and package\|type\|key; edge class and status are paired; released connectomes hold no proposed edges | Makes the safety rules checkable by the validator. |
+| V-011 | Each edge class has fixed allowed types and provenance origins; reviewed-clinical needs reviewer, evidence and context | A machine-suggested or derived edge can never look human-reviewed. |
