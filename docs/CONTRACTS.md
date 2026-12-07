@@ -1,0 +1,85 @@
+# VCC-FHIR contracts (T-010)
+
+Prototype, synthetic data only. Not for clinical use.
+
+The authoritative checks are in `src/connectome/schema.js` (`validateNode`, `validateEdge`, `validateConnectome`). The files in `docs/schemas/` are JSON Schema (2020-12) **generated** from the same constants (`node scripts/gen-schemas.js`); the selftest fails if they drift. JSON Schema cannot express the cross-field rules below, so use the JS validator.
+
+All objects are **strict**: unknown properties are errors. Errors are `{ code, path, message }`.
+
+Valid examples (validated by the selftest): `docs/examples/concept.json`, `docs/examples/edge-reviewed-clinical.json`, `docs/examples/connectome-draft.json`.
+
+## 1. Concept node (`vcc-fhir/concept/1`)
+
+| Field | Rule |
+|---|---|
+| `id` | Must equal `<system>\|<code>`, e.g. `http://loinc.org\|4548-4` (the FHIR canonical form). |
+| `kind` | `"concept"` |
+| `system` | One of: SNOMED CT `http://snomed.info/sct`, LOINC `http://loinc.org`, ICD-10 `http://hl7.org/fhir/sid/icd-10`, RxNorm `http://www.nlm.nih.gov/research/umls/rxnorm` (V-007: ICD-10 and RxNorm are carried, not served). |
+| `code` | Non-empty, no whitespace, no `\|`, max 64. |
+| `display` | Non-empty, max 300. |
+| `version` | Terminology release the code was read from (string). Demo subsets use `demo-1`. |
+| `status` | `active`, `inactive`, or `unverified` (code not yet checked against a licensed source; all demo codes are `unverified`). |
+
+## 2. Package node (`vcc-fhir/package-node/1`)
+
+A Marketplace item that the Connectome links to (V-008: linked by id, never run).
+
+| Field | Rule |
+|---|---|
+| `id` | Must equal `package\|<packageType>\|<key>`. |
+| `kind` | `"package"` |
+| `packageType` | `pathway`, `analytic`, `disease-module`, `profile` |
+| `key` | Lowercase letters, digits, hyphens (the Marketplace key or analytic id). |
+| `title`, `version` | `version` may be `null` when the source file has none. |
+| `source` | `{ repo, path, commit (40 hex), sha256 (64 hex) }`. For an analytic, `path` is the Marketplace file that references it. |
+
+## 3. Edge (`vcc-fhir/edge/1`)
+
+Required: `id, type, class, from, to, context, evidence, provenance, status, version, createdBy`. Optional: `reviewedBy`.
+
+| Field | Rule |
+|---|---|
+| `type` | `is-a`; `uses`, `reports-on`, `requires-data`, `applies-to`; `associated-with`, `monitored-by`, `treated-by`, `leads-to`, `risk-factor-for`, `interacts-with`, `screened-by`. |
+| `class` | `terminology`, `structural`, `reviewed-clinical`, `proposed` (never mixed; only `reviewed-clinical` can fire a signal). |
+| `from`, `to` | Node ids. Must differ (no self-loop). Inside a connectome both must exist. |
+| `context` | Object with optional `condition`, `population`, `setting`, `note` (strings). May be `{}` for derived edges. |
+| `evidence` | Array of `{ type, ref, note? }`; `type` is `guideline`, `publication`, `marketplace-package`, `terminology`, `expert-opinion`, `other`. |
+| `provenance` | `{ origin, source, sourceVersion?, sourceSha256? }`; `origin` is `terminology-release`, `marketplace-package`, `human-authored`, `machine-suggested`. No timestamps, so generated edges are byte-reproducible. |
+| `status` | `derived`, `proposed`, `reviewed`, `retired`, paired with class (below). |
+| `version` | Integer >= 1. |
+| `createdBy`, `reviewedBy` | Non-empty strings. |
+
+**Class and status pairing (enforced now):**
+
+| Class | Allowed status |
+|---|---|
+| `terminology` | `derived` |
+| `structural` | `derived` |
+| `reviewed-clinical` | `reviewed`, `retired` |
+| `proposed` | `proposed` |
+
+**Not enforced yet (T-011):** which edge `type` each class may use; `reviewedBy`, non-empty `evidence` and non-empty `context` for `reviewed-clinical`; no `reviewedBy` on derived classes.
+
+Rule that never changes: **co-occurrence of two concepts never creates a clinical relationship.**
+
+## 4. Connectome (`vcc-fhir/connectome/1`)
+
+Required: `format, id, version, status, nodes, edges, sources, checksum`.
+
+| Field | Rule |
+|---|---|
+| `format` | Exactly `vcc-fhir/connectome/1`. |
+| `id` | Lowercase key, e.g. `dm2-htn-demo`. |
+| `version` | `x.y.z`. A released version never changes (new content = new version). |
+| `status` | `draft` or `released`. |
+| `nodes` | Concept and package nodes; ids unique. |
+| `edges` | Edges; ids unique; every `from`/`to` is a node id. |
+| `sources` | `{ kind (terminology, marketplace, fhir), name, version, commit?, sha256? }`. |
+| `checksum` | `null` while draft; 64 hex once released. |
+
+**Released connectome rules (enforced):** checksum present; at least one source; **no `proposed`-class edges**. A draft must have `checksum: null`.
+The checksum **value** is computed and verified by the publisher (T-054); the validator checks only its form.
+
+## 5. Not yet defined
+
+`vcc-fhir/signal-rule/1` and `vcc-fhir/signal/1` come in T-012.

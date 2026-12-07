@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vcc-fhir/edge/1",
+  "title": "VCC-FHIR edge",
+  "description": "Cross-field rules (class/status pairing, no self-loop, node existence) are enforced by the JS validator. Class-specific rules arrive in T-011.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "class",
+    "from",
+    "to",
+    "context",
+    "evidence",
+    "provenance",
+    "status",
+    "version",
+    "createdBy"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "type": {
+      "enum": [
+        "is-a",
+        "uses",
+        "reports-on",
+        "requires-data",
+        "applies-to",
+        "associated-with",
+        "monitored-by",
+        "treated-by",
+        "leads-to",
+        "risk-factor-for",
+        "interacts-with",
+        "screened-by"
+      ]
+    },
+    "class": {
+      "enum": [
+        "terminology",
+        "structural",
+        "reviewed-clinical",
+        "proposed"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1
+    },
+    "to": {
+      "type": "string",
+      "minLength": 1
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "population": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "setting": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "ref"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "guideline",
+              "publication",
+              "marketplace-package",
+              "terminology",
+              "expert-opinion",
+              "other"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "source"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "terminology-release",
+            "marketplace-package",
+            "human-authored",
+            "machine-suggested"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "sourceSha256": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "derived",
+        "proposed",
+        "reviewed",
+        "retired"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "reviewedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    }
+  }
+}

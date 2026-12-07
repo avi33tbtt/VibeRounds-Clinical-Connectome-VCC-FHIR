@@ -1,0 +1,9 @@
+{
+  "id": "http://loinc.org|4548-4",
+  "kind": "concept",
+  "system": "http://loinc.org",
+  "code": "4548-4",
+  "display": "Hemoglobin A1c",
+  "version": "demo-1",
+  "status": "unverified"
+}

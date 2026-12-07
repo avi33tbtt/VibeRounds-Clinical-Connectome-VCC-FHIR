@@ -1,0 +1,32 @@
+{
+  "format": "vcc-fhir/connectome/1",
+  "id": "example-dm2",
+  "version": "0.0.1",
+  "status": "draft",
+  "nodes": [
+    { "id": "http://snomed.info/sct|44054006", "kind": "concept", "system": "http://snomed.info/sct", "code": "44054006", "display": "Diabetes mellitus type 2", "version": "demo-1", "status": "unverified" },
+    { "id": "http://loinc.org|4548-4", "kind": "concept", "system": "http://loinc.org", "code": "4548-4", "display": "Hemoglobin A1c", "version": "demo-1", "status": "unverified" },
+    {
+      "id": "package|disease-module|dm2", "kind": "package", "packageType": "disease-module", "key": "dm2", "title": "Type 2 diabetes", "version": "0.1.0",
+      "source": { "repo": "avi33tbtt/Vibe-Rounds---Marketplace", "path": "fhir/cohort/modules/dm2.json", "commit": "1abc93115f622410cd859914cf70f96ad7f09650", "sha256": "254770ec099a3347db957f10438a36423dd8bc8bab8e2ea6d9cc11451d84c648" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "structural:uses:package|disease-module|dm2->http://loinc.org|4548-4",
+      "type": "uses", "class": "structural", "from": "package|disease-module|dm2", "to": "http://loinc.org|4548-4",
+      "context": {}, "evidence": [],
+      "provenance": { "origin": "marketplace-package", "source": "fhir/cohort/modules/dm2.json", "sourceSha256": "254770ec099a3347db957f10438a36423dd8bc8bab8e2ea6d9cc11451d84c648" },
+      "status": "derived", "version": 1, "createdBy": "connectome-builder"
+    },
+    {
+      "id": "proposed:associated-with:http://snomed.info/sct|44054006->http://loinc.org|4548-4",
+      "type": "associated-with", "class": "proposed", "from": "http://snomed.info/sct|44054006", "to": "http://loinc.org|4548-4",
+      "context": { "note": "Example proposed edge. Never fires a signal." }, "evidence": [],
+      "provenance": { "origin": "machine-suggested", "source": "docs/examples" },
+      "status": "proposed", "version": 1, "createdBy": "example-author"
+    }
+  ],
+  "sources": [ { "kind": "marketplace", "name": "Vibe-Rounds---Marketplace", "version": "git", "commit": "1abc93115f622410cd859914cf70f96ad7f09650" } ],
+  "checksum": null
+}

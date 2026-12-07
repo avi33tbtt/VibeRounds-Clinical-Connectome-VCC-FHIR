@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vcc-fhir/concept/1",
+  "title": "VCC-FHIR concept node",
+  "description": "id must equal \"<system>|<code>\". Authoritative checks are in src/connectome/schema.js.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "kind",
+    "system",
+    "code",
+    "display",
+    "version",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "const": "concept"
+    },
+    "system": {
+      "enum": [
+        "http://snomed.info/sct",
+        "http://loinc.org",
+        "http://hl7.org/fhir/sid/icd-10",
+        "http://www.nlm.nih.gov/research/umls/rxnorm"
+      ]
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\\s|]+$"
+    },
+    "display": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "status": {
+      "enum": [
+        "active",
+        "inactive",
+        "unverified"
+      ]
+    }
+  }
+}

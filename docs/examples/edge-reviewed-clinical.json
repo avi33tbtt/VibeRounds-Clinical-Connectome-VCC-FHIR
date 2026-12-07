@@ -1,0 +1,19 @@
+{
+  "id": "reviewed-clinical:monitored-by:http://snomed.info/sct|44054006->http://loinc.org|4548-4",
+  "type": "monitored-by",
+  "class": "reviewed-clinical",
+  "from": "http://snomed.info/sct|44054006",
+  "to": "http://loinc.org|4548-4",
+  "context": {
+    "condition": "http://snomed.info/sct|44054006",
+    "note": "ILLUSTRATIVE EXAMPLE ONLY. Not a reviewed clinical statement."
+  },
+  "evidence": [
+    { "type": "other", "ref": "illustrative example", "note": "Not clinical evidence." }
+  ],
+  "provenance": { "origin": "human-authored", "source": "docs/examples" },
+  "status": "reviewed",
+  "version": 1,
+  "createdBy": "example-author",
+  "reviewedBy": "example-reviewer"
+}
