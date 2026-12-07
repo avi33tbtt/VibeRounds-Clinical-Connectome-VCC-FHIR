@@ -154,6 +154,7 @@ Visual browsing is a **core deliverable**, not a cosmetic extra (T-075 to T-079b
 - V-015: Update-from-Marketplace is the only mutating action. It runs only with `--allow-refresh`, on localhost, and writes only under gitignored `cache/`. It never touches `connectome/released/` or any EMR. Fails closed on any checksum mismatch.
 - V-016: The review toggle is a view filter only; it never changes which rules may fire. Default is `Show all` (draft items clearly labelled) and the choice is remembered.
 - V-017: §7A fast-track order lets visual browsing come before terminology, FHIR extraction and signal work; those are deferred, not cancelled.
+- V-022: Read-only deploy stub (`npm start`, /health + ui/) added ahead of T-070 for a Render check; T-070 stays open.
 - V-021: Package-node `source` is the package's own file and checksum; a FHIR analytic (no file of its own) uses `fhir/manifest.json` and the manifest's sha256; the Marketplace commit is a required caller input.
 - V-008: VCC links to analytic **ids** (with package+step provenance); it does not package or run analytics (finding from T-002).
 
@@ -264,6 +265,7 @@ Edit this list to change the order; when it is empty, Claude returns to §7 orde
 | 2026-12-07 | T-041 | pass | src/marketplace/concepts.js + scripts/gen-concept-coverage.js; generated docs/MARKETPLACE-CONCEPT-COVERAGE.md. Real Marketplace: 41 FHIR packages, 51 concepts (LOINC 10, SNOMED 10, ICD-10 18, RxNorm 13), 15 gaps, 0 integrity problems. Added T-041b (CCIS scan + contract types). |
 | 2026-12-07 | T-041b | pass | src/marketplace/ccis.js scans the 28 CCIS entries (26 artefact ids, 50 links, 24 local field codes, 0 standard, 20 gaps, 0 problems); schema.js gains 4 `ccis-*` package types + dotted package keys (3 new bad cases, 45 total); CONTRACTS.md and regenerated schemas; coverage doc now has a CCIS section. |
 | 2026-12-07 | T-042 | pass | src/marketplace/package-nodes.js: `buildPackageNodes(mp, {marketplaceCommit})` -> 67 validated package nodes on the real Marketplace (41 FHIR + 26 CCIS), checksums re-checked against manifest/index; meta keeps Marketplace status for T-055. Analytics point at `fhir/manifest.json` (V-021). `readCloneCommit` added. |
+| 2026-12-07 | (deploy stub) | pass | Not a plan task, done on owner request: src/server/app.js, ui/index.html, `npm start`, docs/DEPLOY-RENDER.md (V-022). T-070 still open. |
 
 ---
 

@@ -11,6 +11,7 @@ const SELFTESTS = [
   'src/marketplace/concepts.js',
   'src/marketplace/ccis.js',
   'src/marketplace/package-nodes.js',
+  'src/server/app.js',
   // e.g. 'src/connectome/schema.js',
 ];
 
