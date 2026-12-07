@@ -1,0 +1,24 @@
+{
+  "format": "vcc-fhir/signal-rule/1",
+  "id": "dm2-hba1c-missing",
+  "version": 1,
+  "status": "draft",
+  "title": "No HbA1c result found for a patient with type 2 diabetes",
+  "appliesTo": { "conditions": ["http://snomed.info/sct|44054006"], "match": "any" },
+  "when": {
+    "all": [
+      { "op": "absent", "concept": "http://loinc.org|4548-4" },
+      { "op": "age", "minYears": 18 }
+    ]
+  },
+  "output": {
+    "category": "missing-data",
+    "severity": "info",
+    "title": "HbA1c result not found",
+    "message": "No HbA1c result was found in the record. A diabetes monitoring pathway is available for review.",
+    "links": ["package|disease-module|dm2"]
+  },
+  "evidence": [],
+  "provenance": { "origin": "human-authored", "source": "docs/examples" },
+  "createdBy": "example-author"
+}

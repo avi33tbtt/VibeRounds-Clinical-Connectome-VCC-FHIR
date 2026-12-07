@@ -13,3 +13,5 @@
 | V-009 | Vendored files are a provenance header plus untouched source bytes; refreshed only by scripts/vendor-copy.js | Lets verify.js prove both that nothing was hand-edited and that the source bytes are unchanged. |
 | V-010 | Node ids are system\|code and package\|type\|key; edge class and status are paired; released connectomes hold no proposed edges | Makes the safety rules checkable by the validator. |
 | V-011 | Each edge class has fixed allowed types and provenance origins; reviewed-clinical needs reviewer, evidence and context | A machine-suggested or derived edge can never look human-reviewed. |
+| V-012 | No separate missingWhen field in rules; the engine reports matched[] and missing[] for the concepts a rule reads | Simpler; "not found" is an absent condition. |
+| V-013 | Engine fires reviewed rules only; draft rules fire only in explicit demo mode and are labelled; retired never fire | Keeps V-004 true while letting demos run. |

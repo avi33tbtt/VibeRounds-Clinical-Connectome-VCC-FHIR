@@ -6,6 +6,7 @@ const path = require('path');
 const SELFTESTS = [
   'vendor/verify.js',
   'src/connectome/schema.js',
+  'src/signals/rule-schema.js',
   // e.g. 'src/connectome/schema.js',
 ];
 

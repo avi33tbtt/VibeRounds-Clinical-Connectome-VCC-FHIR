@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vcc-fhir/signal-rule/1",
+  "title": "VCC-FHIR signal rule",
+  "description": "Conditions are a closed grammar (no code). Limits: depth 4, 20 parts. Order-like wording is refused by the JS validator, which also enforces status rules (reviewed needs reviewedBy, evidence, human origin). Only reviewed rules fire unless the engine is run in explicit demo mode.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "version",
+    "status",
+    "title",
+    "appliesTo",
+    "when",
+    "output",
+    "evidence",
+    "provenance",
+    "createdBy"
+  ],
+  "$defs": {
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "concept"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "present",
+                "absent"
+              ]
+            },
+            "concept": {
+              "type": "string",
+              "pattern": "^(http://snomed\\.info/sct|http://loinc\\.org|http://hl7\\.org/fhir/sid/icd-10|http://www\\.nlm\\.nih\\.gov/research/umls/rxnorm)\\|[^\\s|]+$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "concept",
+            "cmp",
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "op": {
+              "const": "value"
+            },
+            "concept": {
+              "type": "string",
+              "pattern": "^(http://snomed\\.info/sct|http://loinc\\.org|http://hl7\\.org/fhir/sid/icd-10|http://www\\.nlm\\.nih\\.gov/research/umls/rxnorm)\\|[^\\s|]+$"
+            },
+            "cmp": {
+              "enum": [
+                "lt",
+                "lte",
+                "gt",
+                "gte",
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "minYears"
+              ]
+            },
+            {
+              "required": [
+                "maxYears"
+              ]
+            }
+          ],
+          "properties": {
+            "op": {
+              "const": "age"
+            },
+            "minYears": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 130
+            },
+            "maxYears": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 130
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "concept",
+            "state",
+            "days"
+          ],
+          "properties": {
+            "op": {
+              "const": "recency"
+            },
+            "concept": {
+              "type": "string",
+              "pattern": "^(http://snomed\\.info/sct|http://loinc\\.org|http://hl7\\.org/fhir/sid/icd-10|http://www\\.nlm\\.nih\\.gov/research/umls/rxnorm)\\|[^\\s|]+$"
+            },
+            "state": {
+              "enum": [
+                "within",
+                "older-than"
+              ]
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ],
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ],
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ],
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "format": {
+      "const": "vcc-fhir/signal-rule/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "maxLength": 100
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "reviewed",
+        "retired"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "appliesTo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conditions",
+        "match"
+      ],
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "pattern": "^(http://snomed\\.info/sct|http://loinc\\.org|http://hl7\\.org/fhir/sid/icd-10|http://www\\.nlm\\.nih\\.gov/research/umls/rxnorm)\\|[^\\s|]+$"
+          }
+        },
+        "match": {
+          "enum": [
+            "any",
+            "all"
+          ]
+        }
+      }
+    },
+    "when": {
+      "$ref": "#/$defs/condition"
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "severity",
+        "title",
+        "message"
+      ],
+      "properties": {
+        "category": {
+          "enum": [
+            "monitoring",
+            "missing-data",
+            "pathway",
+            "analytics",
+            "context"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "attention"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^package\\|(pathway|analytic|disease-module|profile)\\|[a-z0-9][a-z0-9-]*$"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "ref"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "guideline",
+              "publication",
+              "marketplace-package",
+              "terminology",
+              "expert-opinion",
+              "other"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "source"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "human-authored",
+            "marketplace-package"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "createdBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "reviewedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    }
+  }
+}

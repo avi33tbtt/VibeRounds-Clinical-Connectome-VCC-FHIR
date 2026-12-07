@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-012: src/signals/rule-schema.js (signal-rule/1, signal/1, condition grammar, wording check), 2 JSON schemas, 2 examples, CONTRACTS.md sections 5-6.
+
 - T-011: edge class rules in schema.js (type, origin, reviewer, evidence, context); CONTRACTS.md updated.
 
 - T-010: src/connectome/schema.js (contracts + validator), scripts/gen-schemas.js, docs/CONTRACTS.md, docs/schemas/, docs/examples/.

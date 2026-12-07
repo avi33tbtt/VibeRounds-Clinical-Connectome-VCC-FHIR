@@ -90,6 +90,49 @@ Required: `format, id, version, status, nodes, edges, sources, checksum`.
 **Released connectome rules (enforced):** checksum present; at least one source; **no `proposed`-class edges**. A draft must have `checksum: null`.
 The checksum **value** is computed and verified by the publisher (T-054); the validator checks only its form.
 
-## 5. Not yet defined
+## 5. Signal rule (`vcc-fhir/signal-rule/1`)
 
-`vcc-fhir/signal-rule/1` and `vcc-fhir/signal/1` come in T-012.
+Validator: `src/signals/rule-schema.js` (`validateRule`). Schema: `docs/schemas/signal-rule.schema.json`. Example: `docs/examples/signal-rule.json`.
+
+A rule says **when** a piece of read-only information may be shown. It is **data, not code**.
+
+| Field | Rule |
+|---|---|
+| `format`, `id`, `version`, `title` | `format` is `vcc-fhir/signal-rule/1`; `id` is a lowercase key; `version` integer >= 1. |
+| `status` | `draft`, `reviewed`, `retired`. See "Who may fire" below. |
+| `appliesTo` | `{ conditions: [concept ids], match: "any" \| "all" }`. Condition ids must be SNOMED CT or ICD-10 concepts. |
+| `when` | A condition (below). |
+| `output` | `{ category, severity, title, message, links? }`. `category`: `monitoring`, `missing-data`, `pathway`, `analytics`, `context`. `severity`: `info`, `attention`. `links`: package node ids. |
+| `evidence`, `provenance`, `createdBy`, `reviewedBy?` | Same shapes as edges. Provenance origin is `human-authored` or `marketplace-package`. |
+
+**Condition grammar (closed list):**
+
+| Form | Meaning |
+|---|---|
+| `{ "op": "present", "concept": id }` | The concept is in the record. |
+| `{ "op": "absent", "concept": id }` | The concept is not in the record. |
+| `{ "op": "value", "concept": loincId, "cmp": lt\|lte\|gt\|gte\|eq\|ne, "value": number, "unit": string }` | The latest value compared with a number. LOINC concepts only. A result in another unit is never compared (no conversion). |
+| `{ "op": "age", "minYears"?: n, "maxYears"?: n }` | Age in whole years on the evaluation date; at least one bound. |
+| `{ "op": "recency", "concept": id, "state": "within"\|"older-than", "days": n }` | The latest record of the concept is within / older than n days before the evaluation date. Needs a record to exist; use `absent` for none. |
+| `{ "all": [..] }`, `{ "any": [..] }`, `{ "not": cond }` | Combine. 1 to 10 children; at most 4 levels deep and 20 parts in total. |
+
+Anything else is refused: strings, `expr`, `script`, `jsonLogic`, `sql`, `fhirpath`, `cql` and similar keys give the error `free-form-expression`. There is no code to execute.
+
+**Wording:** `title` and `message` must inform, not instruct. Words such as order, prescribe, start, stop, discontinue, initiate, titrate, increase, decrease, administer, must, should are refused (`order-wording`).
+
+**Status rules:** a `draft` rule has no `reviewedBy`. A `reviewed` rule needs `reviewedBy`, at least one `evidence` entry, and a `human-authored` origin.
+
+**Who may fire (decision V-013):** the engine fires `reviewed` rules only. `draft` rules fire only when the engine is explicitly run in demo mode, and every resulting signal carries `ruleStatus: "draft"`. `retired` rules never fire.
+
+**Missing information** is not a separate field: the engine reports which concepts a rule reads (see `conceptsOf`) were found and which were not (`matched` and `missing` in the signal). A rule such as "HbA1c not found" is simply an `absent` condition (decision V-012).
+
+## 6. Signal (`vcc-fhir/signal/1`)
+
+Validator: `validateSignal`. Schema: `docs/schemas/signal.schema.json`. Example: `docs/examples/signal.json`.
+
+The engine's result for one rule and one patient context. Fields: `format, ruleId, ruleVersion, ruleStatus (draft|reviewed), category, severity, title, message, matched[], missing[], links[], evidence[], asOf, readOnly, notice`.
+
+- `matched`: `{ concept, date?, value?, unit? }` for each input found. `missing`: concept ids not found.
+- `asOf` is the evaluation date **given to the engine** (`YYYY-MM-DD`); the engine never reads the clock, so results are reproducible.
+- `readOnly` is always `true`. `notice` is the fixed prototype notice.
+- Signal text is subject to the same wording check as rules.

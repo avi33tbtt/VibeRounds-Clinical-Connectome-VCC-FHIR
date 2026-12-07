@@ -293,7 +293,8 @@ function jsonSchemas() {
 module.exports = {
   FORMATS, SYSTEMS, CONCEPT_STATUSES, PACKAGE_TYPES, EDGE_CLASSES, EDGE_STATUSES, CLASS_STATUSES, CLASS_TYPES, CLASS_ORIGINS, EDGE_TYPES, EVIDENCE_TYPES,
   PROVENANCE_ORIGINS, SOURCE_KINDS, CONNECTOME_STATUSES, CONTEXT_KEYS,
-  conceptId, packageId, validateNode, validateEdge, validateConnectome, jsonSchemas
+  conceptId, packageId, validateNode, validateEdge, validateConnectome, jsonSchemas,
+  _kit: { isObj, isStr, ctx, shape, str, oneOf, done, RE }   // shared with src/signals/rule-schema.js
 };
 
 // ---- self-test ----------------------------------------------------------------------------------------------------------

@@ -118,7 +118,7 @@ Signals are **read-only, explainable, deterministic**. Each signal states: rule 
 - `vcc-fhir/concept/1`: `{system, code, display, version, status}`; id = `system|code`.
 - `vcc-fhir/edge/1`: see §3.
 - `vcc-fhir/connectome/1`: `{id, version, nodes[], edges[], sources[], checksum, status}`.
-- `vcc-fhir/signal-rule/1`: `{id, version, appliesTo, when{}, missingWhen{}, output{}, evidence[], status}`; `when` is a small declarative JSON condition, **no code execution**.
+- `vcc-fhir/signal-rule/1`: `{format, id, version, status, title, appliesTo, when, output, evidence, provenance, createdBy, reviewedBy?}`; `when` is a small declarative JSON condition, **no code execution** (see docs/CONTRACTS.md §5; no missingWhen, V-012).
 - `vcc-fhir/signal/1`: result object returned to the EMR.
 
 ---
@@ -135,6 +135,8 @@ Signals are **read-only, explainable, deterministic**. Each signal states: rule 
 - V-007: ICD10 and RxNorm codes are carried as concepts (from Marketplace modules) but no terminology services are built for them in v1.
 - V-009: Vendored files = provenance header + untouched source bytes; verify.js checks both the vendored sha256 and the source sha256 after the header. Refresh by re-running scripts/vendor-copy.js, never by hand.
 - V-010: Node ids are `<system>|<code>` for concepts and `package|<type>|<key>` for packages. Edge class and status are paired (terminology/structural=derived; reviewed-clinical=reviewed|retired; proposed=proposed). Released connectomes may not contain proposed edges.
+- V-012: No separate missingWhen field. A rule that reads concepts is reported with matched[] and missing[] by the engine; "not found" rules use an absent condition.
+- V-013: The engine fires reviewed rules only. Draft rules fire only in an explicit demo mode and every signal carries ruleStatus. Retired rules never fire.
 - V-008: VCC links to analytic **ids** (with package+step provenance); it does not package or run analytics (finding from T-002).
 
 ---
@@ -151,7 +153,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 ### Phase 1: Contracts
 - [x] **T-010 (M)** Write `docs/CONTRACTS.md` and JSON Schemas for concept, edge, connectome (§5), plus `src/connectome/schema.js` validator. *Done when:* selftest accepts good fixtures and rejects ≥10 named bad cases (missing provenance, unknown class, `proposed` edge marked reviewed, etc.).
 - [x] **T-011 (S)** Edge-class rules (class/status pairing already done in T-010): edge `type` allowed per class; `terminology`/`structural`/`proposed` edges cannot carry `reviewedBy`; `reviewed-clinical` requires evidence, reviewer and non-empty context. *Done when:* selftest covers each rule.
-- [ ] **T-012 (S)** Signal-rule + signal contracts and validator (`signal-rule/1`, `signal/1`); `when` grammar limited to: code present, code absent, value comparison, age range, recency window. *Done when:* selftest rejects any rule with free-form code/expressions.
+- [x] **T-012 (S)** Signal-rule + signal contracts and validator (`signal-rule/1`, `signal/1`); `when` grammar limited to: code present, code absent, value comparison, age range, recency window. *Done when:* selftest rejects any rule with free-form code/expressions.
 
 ### Phase 2: Terminology
 - [ ] **T-020 (M)** `src/terminology/loinc.js`: load a LOINC subset CSV/JSON, lookup by code, search by text. Ship a small **demo subset** (HbA1c 4548-4, glucose, creatinine, eGFR, BP panels 85354-9 / 8480-6 / 8462-4, lipids). *Done when:* selftest lookups + search pass.
@@ -180,7 +182,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 ### Phase 6: Context Resolver + Signal Engine
 - [ ] **T-060 (M)** `src/context/resolver.js`: Bundle → resolved patient state: active conditions (mapped to connectome nodes), latest value + date per observation, med classes, encounter recency, **missing expected data** (from connectome `structural` edges). *Done when:* selftest on all 6 fixtures.
 - [ ] **T-061 (M)** `src/signals/engine.js`: deterministic evaluation of `reviewed` rules only; returns `signal/1` with matched inputs, missing inputs, evidence, rule version. *Done when:* selftest: reviewed rule fires, proposed rule never fires, missing-data signal fires on "DM2 missing HbA1c".
-- [ ] **T-062 (S)** Seed demo rules (clearly `draft/synthetic`): HbA1c overdue (recency window), HbA1c missing, DM2+HTN → show cardiometabolic pathway link, cohort analytics available. *Done when:* each fixture produces the expected signal set (golden files).
+- [ ] **T-062 (S)** Seed demo rules (status `draft`, fired only in engine demo mode per V-013): HbA1c overdue (recency window), HbA1c missing, DM2+HTN → show cardiometabolic pathway link, cohort analytics available. *Done when:* each fixture produces the expected signal set (golden files).
 - [ ] **T-063 (S)** Signal explanation text generator (plain language, no imperatives; "consider/available"). *Done when:* golden-file test, plus a check that no output contains order-like verbs.
 - [ ] **T-064 (S)** Safety tests: engine never mutates input; unknown concepts produce "insufficient context", not a guess; draft rules are labelled in output. *Done when:* tests pass.
 
@@ -214,6 +216,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done. "Done when" is the accept
 | 2026-12-07 | T-003 | pass | Vendored 3 files from case app commit 07b64c6 via scripts/vendor-copy.js; vendor/verify.js selftest registered (npm test: 1 selftest). |
 | 2026-12-07 | T-010 | pass | schema.js validator (concept, package node, edge, connectome), generated JSON Schemas, docs/CONTRACTS.md + 3 examples; selftest has 28 bad cases. Class/status pairing already enforced; T-011 keeps the remaining class rules. |
 | 2026-12-07 | T-011 | pass | Class rules in schema.js: type per class, origin per class, reviewer/evidence/context for reviewed-clinical. Selftest now 42 bad cases + full class x type x status matrix. CONTRACTS.md updated. |
+| 2026-12-07 | T-012 | pass | src/signals/rule-schema.js: signal-rule/1 + signal/1 validators, closed condition grammar, order-wording check; selftest 44 bad cases. CONTRACTS.md §5-6, 2 schemas, 2 examples. missingWhen replaced by automatic matched/missing report (V-012). |
 
 ---
 
