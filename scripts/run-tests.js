@@ -8,6 +8,7 @@ const SELFTESTS = [
   'src/connectome/schema.js',
   'src/signals/rule-schema.js',
   'src/marketplace/reader.js',
+  'src/marketplace/concepts.js',
   // e.g. 'src/connectome/schema.js',
 ];
 

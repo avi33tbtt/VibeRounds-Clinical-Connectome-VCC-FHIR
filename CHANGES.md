@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-041: src/marketplace/concepts.js, scripts/gen-concept-coverage.js, docs/MARKETPLACE-CONCEPT-COVERAGE.md; registered in scripts/run-tests.js; PLAN adds T-041b.
+
 - T-040: src/marketplace/reader.js (verified Marketplace reader, local clone or HTTP); registered in scripts/run-tests.js; removed src/marketplace/.gitkeep.
 
 - T-004: PLAN.md revised (visual Connectome explorer, Update-from-Marketplace, Reviewed-only / Show-all filter, fast-track order); DECISIONS.md V-014 to V-017.
