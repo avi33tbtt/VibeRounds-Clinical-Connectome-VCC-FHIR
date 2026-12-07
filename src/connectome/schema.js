@@ -17,7 +17,8 @@ const SYSTEMS = {
   rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm'
 };
 const CONCEPT_STATUSES = ['active', 'inactive', 'unverified'];
-const PACKAGE_TYPES = ['pathway', 'analytic', 'disease-module', 'profile'];
+// FHIR-section packages, then CCIS-market packages (T-041b). Rules (signal-rule/1 appliesTo) still reference the FHIR types only (V-020).
+const PACKAGE_TYPES = ['pathway', 'analytic', 'disease-module', 'profile', 'ccis-pathway', 'ccis-element', 'ccis-element-group', 'ccis-analytics-package'];
 const EDGE_CLASSES = ['terminology', 'structural', 'reviewed-clinical', 'proposed'];
 const EDGE_STATUSES = ['derived', 'proposed', 'reviewed', 'retired'];
 // Which statuses each class may carry. Machine-derived classes are 'derived'; only reviewed-clinical can be reviewed.
@@ -54,6 +55,7 @@ const CONTEXT_KEYS = ['condition', 'population', 'setting', 'note'];
 const RE = {
   code: /^[^\s|]+$/,
   key: /^[a-z0-9][a-z0-9-]*$/,
+  packageKey: /^[a-z0-9][a-z0-9.-]*$/,   // package keys may contain dots (CCIS ids such as dm.glycaemic-monitoring); other keys may not
   semver: /^\d+\.\d+\.\d+$/,
   sha256: /^[0-9a-f]{64}$/,
   commit: /^[0-9a-f]{40}$/,
@@ -107,7 +109,7 @@ function checkPackage(c, n, path) {
   if (!shape(c, n, path, ['id', 'kind', 'packageType', 'key', 'title', 'version', 'source'])) return;
   oneOf(c, n.kind, ['package'], `${path}.kind`);
   const tOk = oneOf(c, n.packageType, PACKAGE_TYPES, `${path}.packageType`);
-  const kOk = str(c, n.key, `${path}.key`, { re: RE.key, max: 100, label: 'key' });
+  const kOk = str(c, n.key, `${path}.key`, { re: RE.packageKey, max: 100, label: 'key' });
   str(c, n.title, `${path}.title`, { max: 300, label: 'title' });
   if (n.version !== null) str(c, n.version, `${path}.version`, { max: 64, label: 'version (or null)' });
   if (shape(c, n.source, `${path}.source`, ['repo', 'path', 'commit', 'sha256'])) {
@@ -253,7 +255,7 @@ function jsonSchemas() {
     description: 'id must equal "package|<packageType>|<key>". For an analytic, source is the Marketplace file that references it.',
     type: 'object', additionalProperties: false, required: ['id', 'kind', 'packageType', 'key', 'title', 'version', 'source'],
     properties: {
-      id: str_(), kind: { const: 'package' }, packageType: { enum: PACKAGE_TYPES }, key: str_(Object.assign({ maxLength: 100 }, pat(RE.key))),
+      id: str_(), kind: { const: 'package' }, packageType: { enum: PACKAGE_TYPES }, key: str_(Object.assign({ maxLength: 100 }, pat(RE.packageKey))),
       title: str_({ maxLength: 300 }), version: { oneOf: [str_({ maxLength: 64 }), { type: 'null' }] },
       source: { type: 'object', additionalProperties: false, required: ['repo', 'path', 'commit', 'sha256'],
         properties: { repo: str_(), path: str_(), commit: str_(pat(RE.commit)), sha256: str_(pat(RE.sha256)) } }
@@ -310,6 +312,8 @@ module.exports.selftest = () => {
   const a1c = { id: conceptId(SYSTEMS.loinc, '4548-4'), kind: 'concept', system: SYSTEMS.loinc, code: '4548-4', display: 'Hemoglobin A1c', version: 'demo-1', status: 'unverified' };
   const pkgN = { id: packageId('disease-module', 'dm2'), kind: 'package', packageType: 'disease-module', key: 'dm2', title: 'Type 2 diabetes', version: '0.1.0',
     source: { repo: 'avi33tbtt/Vibe-Rounds---Marketplace', path: 'fhir/cohort/modules/dm2.json', commit: COMMIT, sha256: H } };
+  const ccisN = { id: packageId('ccis-element', 'dm.glycaemic-monitoring'), kind: 'package', packageType: 'ccis-element', key: 'dm.glycaemic-monitoring', title: 'Glycaemic monitoring', version: '0.1.0',
+    source: { repo: 'avi33tbtt/Vibe-Rounds---Marketplace', path: 'artefacts/dm.glycaemic-monitoring/0.1.0.json', commit: COMMIT, sha256: H } };
   const mkEdge = (over) => Object.assign({
     id: 'e1', type: 'uses', class: 'structural', from: pkgN.id, to: a1c.id, context: {}, evidence: [],
     provenance: { origin: 'marketplace-package', source: 'fhir/cohort/modules/dm2.json', sourceSha256: H }, status: 'derived', version: 1, createdBy: 'builder'
@@ -322,7 +326,7 @@ module.exports.selftest = () => {
     sources: [{ kind: 'marketplace', name: 'Vibe-Rounds---Marketplace', version: 'x', commit: COMMIT }], checksum: null };
   const released = clone(draft); released.status = 'released'; released.checksum = H; released.edges = released.edges.filter(e => e.class !== 'proposed');
 
-  for (const [name, fn, x] of [['concept', validateNode, dm2], ['package', validateNode, pkgN], ['structural edge', validateEdge, mkEdge()], ['terminology edge', validateEdge, isa],
+  for (const [name, fn, x] of [['concept', validateNode, dm2], ['package', validateNode, pkgN], ['ccis package (dotted key)', validateNode, ccisN], ['structural edge', validateEdge, mkEdge()], ['terminology edge', validateEdge, isa],
     ['reviewed-clinical edge', validateEdge, clinical], ['proposed edge', validateEdge, proposed], ['draft connectome', validateConnectome, draft], ['released connectome', validateConnectome, released]]) {
     const r = fn(x); assert.deepStrictEqual(r.errors, [], `good fixture "${name}" must pass`); assert.ok(r.ok);
   }
@@ -336,6 +340,9 @@ module.exports.selftest = () => {
     ['concept without version',             validateNode,     dm2,        x => { delete x.version; }, 'missing-field'],
     ['concept with unknown status',         validateNode,     dm2,        x => { x.status = 'verified'; }, 'bad-value'],
     ['package id does not match type|key',  validateNode,     pkgN,       x => { x.id = 'package|pathway|dm2'; }, 'id-mismatch'],
+    ['package of unknown type',             validateNode,     pkgN,       x => { x.packageType = 'ccis-widget'; x.id = 'package|ccis-widget|dm2'; }, 'bad-value'],
+    ['package key with uppercase letters',  validateNode,     ccisN,      x => { x.key = 'Dm.Glycaemic'; x.id = 'package|ccis-element|Dm.Glycaemic'; }, 'bad-value'],
+    ['package key starts with a dot',       validateNode,     ccisN,      x => { x.key = '.dm'; x.id = 'package|ccis-element|.dm'; }, 'bad-value'],
     ['package source commit not 40 hex',    validateNode,     pkgN,       x => { x.source.commit = 'abc'; }, 'bad-value'],
     ['node of unknown kind',                validateNode,     dm2,        x => { x.kind = 'drug'; }, 'bad-value'],
     ['edge with unknown class',             validateEdge,     mkEdge(),   x => { x.class = 'guess'; }, 'unknown-class'],

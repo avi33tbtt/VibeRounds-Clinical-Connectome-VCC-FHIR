@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const S = require('../connectome/schema');
+const { extractCcis, renderCcisSection } = require('./ccis');
 
 const FORMAT = 'vcc-fhir/marketplace-concepts/1';
 const SYS = { SNOMED: S.SYSTEMS.snomed, LOINC: S.SYSTEMS.loinc, ICD10: S.SYSTEMS.icd10, RXNORM: S.SYSTEMS.rxnorm };
@@ -192,7 +193,7 @@ function scanCcis(mp) {
   return { total: entries.length, mentioning };
 }
 
-function renderCoverage(r, mp) {
+function renderCoverage(r, mp, ccis) {
   const esc = s => String(s).replace(/\|/g, '\\|');
   const pk = new Map(r.packages.map(p => [p.id, p]));
   const typeLabel = p => p.type === 'analytic' ? `${p.family} analytic` : p.type;
@@ -263,11 +264,14 @@ function renderCoverage(r, mp) {
   const pkgNotes = r.notes.filter(n => n.package);
   if (pkgNotes.length) { L.push(''); L.push(`Code sources other than the terminology table (${pkgNotes.length}):`); L.push(''); for (const n of pkgNotes) L.push(`- ${n.detail}`); }
   L.push('');
-  L.push('## Not scanned in T-041: CCIS artefacts');
-  L.push('');
-  const cc = scanCcis(mp);
-  L.push(`The Marketplace also holds ${cc.total} CCIS entries (pathways, elements, analytics packages). They are not part of this scan. A text search finds a standard terminology name (LOINC, SNOMED, ICD-10, RxNorm) in **${cc.mentioning.length}** of them, so their data elements use local codes only. They need a separate scan and a contract decision (see PLAN T-041b).`);
-  L.push('');
+  if (ccis) { for (const line of renderCcisSection(ccis, mp)) L.push(line); }
+  else {
+    L.push('## Not scanned: CCIS artefacts');
+    L.push('');
+    const cc = scanCcis(mp);
+    L.push(`The Marketplace also holds ${cc.total} CCIS entries. They are not part of this scan (pass the CCIS result to renderCoverage). A text search finds a standard terminology name in **${cc.mentioning.length}** of them.`);
+    L.push('');
+  }
   if (r.problems.length) { L.push('## Problems found'); L.push(''); for (const p of r.problems) L.push(`- ${p.where}: ${p.message}`); L.push(''); }
   return L.join('\n');
 }
@@ -378,7 +382,7 @@ module.exports.selftest = async function selftest() {
     assert.strictEqual(JSON.stringify(extractConcepts(mp)), JSON.stringify(rr));
     assert.ok(fs.existsSync(docPath), 'docs/MARKETPLACE-CONCEPT-COVERAGE.md missing: run node scripts/gen-concept-coverage.js <clone>');
     const doc = fs.readFileSync(docPath, 'utf8');
-    if (doc.includes(mp.sha256('fhir/manifest.json'))) assert.strictEqual(doc, renderCoverage(rr, mp) + '\n', 'coverage doc is out of date: run node scripts/gen-concept-coverage.js <clone>');
+    if (doc.includes(mp.sha256('fhir/manifest.json'))) assert.strictEqual(doc, renderCoverage(rr, mp, extractCcis(mp)) + '\n', 'coverage doc is out of date: run node scripts/gen-concept-coverage.js <clone>');
     note = `real clone: ${rr.packages.length} packages, ${rr.concepts.length} concepts, ${rr.gaps.length} gaps; coverage doc ${doc.includes(mp.sha256('fhir/manifest.json')) ? 'matches this snapshot' : 'was generated from a different snapshot (regenerate to refresh)'}`;
   } else {
     assert.ok(fs.existsSync(docPath), 'docs/MARKETPLACE-CONCEPT-COVERAGE.md missing');

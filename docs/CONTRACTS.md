@@ -28,8 +28,8 @@ A Marketplace item that the Connectome links to (V-008: linked by id, never run)
 |---|---|
 | `id` | Must equal `package\|<packageType>\|<key>`. |
 | `kind` | `"package"` |
-| `packageType` | `pathway`, `analytic`, `disease-module`, `profile` |
-| `key` | Lowercase letters, digits, hyphens (the Marketplace key or analytic id). |
+| `packageType` | FHIR section: `pathway`, `analytic`, `disease-module`, `profile`. CCIS market (T-041b): `ccis-pathway`, `ccis-element`, `ccis-element-group`, `ccis-analytics-package`. |
+| `key` | Lowercase letters, digits, hyphens, and dots (dots are allowed for package keys only, because CCIS ids look like `dm.glycaemic-monitoring`). FHIR analytic keys are namespaced `case-<id>` / `cohort-<id>` (V-019). |
 | `title`, `version` | `version` may be `null` when the source file has none. |
 | `source` | `{ repo, path, commit (40 hex), sha256 (64 hex) }`. For an analytic, `path` is the Marketplace file that references it. |
 

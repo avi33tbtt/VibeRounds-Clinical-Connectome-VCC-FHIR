@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- T-041b: src/marketplace/ccis.js; schema.js package types + dotted package keys; CONTRACTS.md; regenerated docs/schemas/; coverage doc gains a CCIS section; scripts updated.
+
 - T-041: src/marketplace/concepts.js, scripts/gen-concept-coverage.js, docs/MARKETPLACE-CONCEPT-COVERAGE.md; registered in scripts/run-tests.js; PLAN adds T-041b.
 
 - T-040: src/marketplace/reader.js (verified Marketplace reader, local clone or HTTP); registered in scripts/run-tests.js; removed src/marketplace/.gitkeep.

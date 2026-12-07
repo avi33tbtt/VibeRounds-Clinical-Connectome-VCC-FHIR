@@ -27,14 +27,18 @@
         "pathway",
         "analytic",
         "disease-module",
-        "profile"
+        "profile",
+        "ccis-pathway",
+        "ccis-element",
+        "ccis-element-group",
+        "ccis-analytics-package"
       ]
     },
     "key": {
       "type": "string",
       "minLength": 1,
       "maxLength": 100,
-      "pattern": "^[a-z0-9][a-z0-9-]*$"
+      "pattern": "^[a-z0-9][a-z0-9.-]*$"
     },
     "title": {
       "type": "string",

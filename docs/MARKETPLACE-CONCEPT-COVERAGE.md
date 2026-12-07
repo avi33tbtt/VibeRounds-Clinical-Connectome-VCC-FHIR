@@ -181,7 +181,79 @@ Code sources other than the terminology table (4):
 - LOINC 2823-3 in profile "dm2-htn" has source "sql:bu4" (not the terminology table)
 - LOINC 9318-7 in profile "htn" has source "sql:uc4" (not the terminology table)
 
-## Not scanned in T-041: CCIS artefacts
+## CCIS artefacts (T-041b)
 
-The Marketplace also holds 28 CCIS entries (pathways, elements, analytics packages). They are not part of this scan. A text search finds a standard terminology name (LOINC, SNOMED, ICD-10, RxNorm) in **0** of them, so their data elements use local codes only. They need a separate scan and a contract decision (see PLAN T-041b).
+The Marketplace holds 28 CCIS index entries, which are 26 distinct artefact ids (2 older version(s) folded into their latest). Package node types: ccis-pathway 5, ccis-element 12, ccis-element-group 1, ccis-analytics-package 8.
+
+A text search finds a standard terminology name (LOINC, SNOMED, ICD-10, RxNorm) in **0** of the 28 entries. The field-level scan agrees: 24 element fields carry a code, **all in local or demo systems** (ccis-demo, local), and 21 element fields carry no code. No concept nodes are created from them (they cannot be valid concepts yet); see T-084.
+
+| Package | Type | Version | Status | Links out | Local codes reachable |
+|---|---|---|---|---:|---:|
+| `ckd.kidney-function-completeness` | analytics-package | 0.1.0 | draft | 1 | 3 |
+| `ckd.kidney-function-monitoring-gap` | analytics-package | 0.1.0 | draft | 1 | 3 |
+| `core.vitals-documentation-completeness` | analytics-package | 0.1.0 | draft | 1 | 6 |
+| `dm-ckd.paired-renal-glycaemic-documentation` | analytics-package | 0.1.0 | draft | 2 | 2 |
+| `dm.glycaemic-documentation-completeness` | analytics-package | 0.1.0 | draft | 1 | 2 |
+| `dm.glycaemic-monitoring-gap` | analytics-package | 0.1.0 | draft | 1 | 2 |
+| `snake.bite-to-antivenom-interval` | analytics-package | 0.1.1 (also 0.1.0) | draft | 1 | 2 |
+| `snake.clotting-documentation-completeness` | analytics-package | 0.1.1 (also 0.1.0) | draft | 1 | 2 |
+| `dm-ckd.group` | element-group | 0.1.0 | draft | 0 | 0 |
+| `ckd.core` | contextual-element | 0.1.0 | draft | 0 | 1 |
+| `ckd.kidney-function` | contextual-element | 0.1.0 | draft | 0 | 3 |
+| `core.assessment-plan` | contextual-element | 0.1.0 | draft | 0 | 0 |
+| `core.event-times` | contextual-element | 0.1.0 | draft | 0 | 1 |
+| `core.examination` | contextual-element | 0.1.0 | draft | 0 | 0 |
+| `core.fluid-balance` | contextual-element | 0.1.0 | draft | 0 | 2 |
+| `core.presentation` | contextual-element | 0.1.0 | draft | 0 | 0 |
+| `core.vitals` | contextual-element | 0.1.0 | draft | 0 | 6 |
+| `dm.core` | contextual-element | 0.1.0 | draft | 0 | 1 |
+| `dm.glycaemic-monitoring` | contextual-element | 0.1.0 | draft | 0 | 2 |
+| `htn.core` | contextual-element | 0.1.0 | draft | 0 | 3 |
+| `snake.envenomation-timing` | contextual-element | 0.1.0 | draft | 0 | 5 |
+| `basic-emr` | pathway | 0.1.0 | draft | 7 | 9 |
+| `ckd` | pathway | 0.1.0 | draft | 11 | 13 |
+| `dm` | pathway | 0.1.0 | draft | 11 | 12 |
+| `dm-ckd` | pathway | 0.1.0 | draft | 9 | 16 |
+| `snake.documentation-path` | pathway | 0.1.0 | draft | 3 | 5 |
+
+Local codes reachable: for an element, the coded fields it has; for an analytics package, the coded fields it reads; for a pathway or group, the codes of the elements reachable through element, group and included-pathway links.
+
+### CCIS gaps
+
+**analytic-local-codes-only** (8)
+
+- `ckd.kidney-function-completeness`: reads 3 coded field(s), local codes: albumin-creatinine-ratio, creatinine, egfr
+- `ckd.kidney-function-monitoring-gap`: reads 3 coded field(s), local codes: albumin-creatinine-ratio, creatinine, egfr
+- `core.vitals-documentation-completeness`: reads 6 coded field(s), local codes: diastolic-pressure, oxygen-saturation, pulse-rate, respiratory-rate, systolic-pressure, temperature
+- `dm-ckd.paired-renal-glycaemic-documentation`: reads 2 coded field(s), local codes: egfr, hba1c
+- `dm.glycaemic-documentation-completeness`: reads 2 coded field(s), local codes: glucose, hba1c
+- `dm.glycaemic-monitoring-gap`: reads 2 coded field(s), local codes: glucose, hba1c
+- `snake.bite-to-antivenom-interval`: reads 2 coded field(s), local codes: antivenom-status, bite-time-certainty
+- `snake.clotting-documentation-completeness`: reads 2 coded field(s), local codes: clotting-test-result, clotting-test-status
+
+**element-local-codes-only** (9)
+
+- `ckd.core`: 1 of 2 fields carry a code, 1 of them in a non-standard system (local); 1 fields have no code
+- `ckd.kidney-function`: 3 of 3 fields carry a code, 3 of them in a non-standard system (local); 0 fields have no code
+- `core.event-times`: 1 of 3 fields carry a code, 1 of them in a non-standard system (local); 2 fields have no code
+- `core.fluid-balance`: 2 of 5 fields carry a code, 2 of them in a non-standard system (local); 3 fields have no code
+- `core.vitals`: 6 of 6 fields carry a code, 6 of them in a non-standard system (local); 0 fields have no code
+- `dm.core`: 1 of 5 fields carry a code, 1 of them in a non-standard system (local); 4 fields have no code
+- `dm.glycaemic-monitoring`: 2 of 2 fields carry a code, 2 of them in a non-standard system (local); 0 fields have no code
+- `htn.core`: 3 of 3 fields carry a code, 3 of them in a non-standard system (local); 0 fields have no code
+- `snake.envenomation-timing`: 5 of 10 fields carry a code, 5 of them in a non-standard system (ccis-demo); 5 fields have no code
+
+**element-no-codes** (3)
+
+- `core.assessment-plan`: 2 fields, none carries a code
+- `core.examination`: 1 fields, none carries a code
+- `core.presentation`: 3 fields, none carries a code
+
+### CCIS notes
+
+- 24 field codes have mapping status "mapped" although their code system is local or demo, not a standard terminology. Treat them as unmapped until T-084.
+- `snake.bite-to-antivenom-interval`: versions 0.1.0, 0.1.1 are published; the node uses the latest (0.1.1)
+- `snake.clotting-documentation-completeness`: versions 0.1.0, 0.1.1 are published; the node uses the latest (0.1.1)
+- `snake.documentation-path`: references snake.bite-to-antivenom-interval@0.1.0 but 0.1.1 is the latest published
+- `snake.documentation-path`: references snake.clotting-documentation-completeness@0.1.0 but 0.1.1 is the latest published
 
