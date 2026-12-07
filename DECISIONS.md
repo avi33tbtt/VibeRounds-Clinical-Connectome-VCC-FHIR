@@ -15,4 +15,7 @@
 | V-011 | Each edge class has fixed allowed types and provenance origins; reviewed-clinical needs reviewer, evidence and context | A machine-suggested or derived edge can never look human-reviewed. |
 | V-012 | No separate missingWhen field in rules; the engine reports matched[] and missing[] for the concepts a rule reads | Simpler; "not found" is an absent condition. |
 | V-013 | Engine fires reviewed rules only; draft rules fire only in explicit demo mode and are labelled; retired never fire | Keeps V-004 true while letting demos run. |
-| V-014 | Demo terminology subsets are status unverified; official releases give real status and pin their version; search ties favour the shorter name then the code | Honest about what was checked; deterministic search. |
+| V-014 | Review state derived per node/edge; unmapped Marketplace status = draft; `Reviewed only` keeps reviewed items and derived edges whose package endpoints are all reviewed | Fail-safe: anything not clearly reviewed is shown as draft. All Marketplace content is draft today, so the view says "0 reviewed". |
+| V-015 | Update-from-Marketplace is the only mutating action: opt-in `--allow-refresh`, localhost, writes only to gitignored `cache/`, fails closed on checksum mismatch | Keeps the API read-only otherwise; released files stay immutable. |
+| V-016 | Review toggle is a view filter only and never affects signal firing; default `Show all` | V-004/V-013 remain the only authority on what may fire. |
+| V-017 | PLAN §7A fast-track order puts visual browsing + Update + filter ahead of terminology, FHIR extraction and signals | Gets a browsable Marketplace sooner; deferred work is not cancelled. |
