@@ -7,11 +7,11 @@ Prototype, synthetic data only. All source content is **demo / unreviewed**; non
 
 | Repo | Commit read |
 |---|---|
-| Case app: https://github.com/avi33tbtt/VibeRounds-Case-Based-Clinical-Analytics-App | `07b64c65fbf597dc3c169c7aac3f61d0ca391e3e` |
+| Case app: https://github.com/avi33tbtt/VibeRounds-Case-Based-Clinical-Analytics-App | `0e569a3583076780a97e4285c6f6329d71491538` |
 | Cohort app: https://github.com/avi33tbtt/VibeRounds-Clinical-Analytics-App | `7533914d0cb33e2e4125653257c15aa42a1bb148` |
 | Marketplace: https://github.com/avi33tbtt/Vibe-Rounds---Marketplace | `1abc93115f622410cd859914cf70f96ad7f09650` |
 
-Note: the Marketplace `fhir/manifest.json` pins older app commits (case `8a47ec1`, cohort `a4c393a`). The apps have moved on since. VCC must trust the **manifest sha256**, not the current app files, for Marketplace content.
+Note: the Marketplace `fhir/manifest.json` pins older app commits (case `d67e29b`, cohort `a4c393a`). The apps have moved on since. VCC must trust the **manifest sha256**, not the current app files, for Marketplace content.
 
 Decision key: **COPY** = copy into `vendor/` (T-003) with provenance. **ADAPT** = write new code, borrowing the idea. **REFERENCE** = read only. **SKIP** = not needed.
 

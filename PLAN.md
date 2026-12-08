@@ -257,7 +257,7 @@ Edit this list to change the order; when it is empty, Claude returns to §7 orde
 |---|---|---|---|
 | 2026-12-07 | T-001 | pass | Scaffold; `npm test` runs (0 selftests registered). |
 | 2026-12-07 | T-002 | pass | Added docs/REUSE-MAP.md. Findings: analytics are referenced by id, not packaged; pathways use free-text condition terms. T-003 will vendor 3 files. |
-| 2026-12-07 | T-003 | pass | Vendored 3 files from case app commit 07b64c6 via scripts/vendor-copy.js; vendor/verify.js selftest registered (npm test: 1 selftest). |
+| 2026-12-07 | T-003 | pass | Vendored 3 files from case app commit 0e569a3 via scripts/vendor-copy.js; vendor/verify.js selftest registered (npm test: 1 selftest). |
 | 2026-12-07 | T-010 | pass | schema.js validator (concept, package node, edge, connectome), generated JSON Schemas, docs/CONTRACTS.md + 3 examples; selftest has 28 bad cases. Class/status pairing already enforced; T-011 keeps the remaining class rules. |
 | 2026-12-07 | T-011 | pass | Class rules in schema.js: type per class, origin per class, reviewer/evidence/context for reviewed-clinical. Selftest now 42 bad cases + full class x type x status matrix. CONTRACTS.md updated. |
 | 2026-12-07 | T-012 | pass | src/signals/rule-schema.js: signal-rule/1 + signal/1 validators, closed condition grammar, order-wording check; selftest 44 bad cases. CONTRACTS.md §5-6, 2 schemas, 2 examples. missingWhen replaced by automatic matched/missing report (V-012). |
