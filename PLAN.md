@@ -290,3 +290,8 @@ Edit this list to change the order; when it is empty, Claude returns to §7 orde
 - `run tests`: run `npm test`, report, no new work
 - `split T-0xx`: break a task into smaller pieces
 - `status`: summarise ticked/unticked per phase
+
+---
+
+## FHIR EMR plan (added 2026-12-08)
+A FHIR R4 EMR is planned beside this work. See [`FHIR_EMR_INTEGRATION.md`](FHIR_EMR_INTEGRATION.md). It does not change the task order in this file.
