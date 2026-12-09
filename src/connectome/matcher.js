@@ -8,6 +8,9 @@
 //   suggested         an element or pathway the patient's elements point at (signals), whose data is there (a pathway) or which the patient lacks (an element)
 //   not-enough-data   something is triggered or held, but data it requires is missing: `missing` says which element and why
 //   no-match          overall status when nothing above applies
+//   matchSpecs(merged, items, { demo }) -> { format, demo, status, specs, matchedElements }   (S3.08a) which analytics-specs (a profile or template) suit the data:
+//     an analytics-spec `requires` elements; it suits when the patient holds all of them (fit complete), partly when some (fit partial, with matched and missing),
+//     and is left out when none. status: suits | partly | no-matching-profile. Same draft rule as match().
 // Rules: a patient element is one whose code is in `concepts`. `signals` from an element (or a group the element is memberOf) fires when the patient has it.
 // signals -> element: suggested when the patient lacks that element. signals -> pathway: the pathway's `requires` are checked;
 // all met -> suggested, else not-enough-data. `requires` from an element the patient has: checked too (one reading is enough).
@@ -83,7 +86,34 @@ function match(merged, items, opts = {}) {
   return { format: FORMAT, demo, status, results, matchedElements: [...have].sort() };
 }
 
-module.exports = { FORMAT, match };
+function matchSpecs(merged, items, opts = {}) {
+  const demo = opts.demo === true;
+  const codeToElement = new Map();
+  for (const c of merged.concepts || []) for (const x of c.codes) codeToElement.set(`${x.system}|${x.code}`, c.element);
+  const have = new Set();
+  for (const it of items || []) for (const code of it.concepts || []) if (codeToElement.has(code)) have.add(codeToElement.get(code));
+  const bySpec = new Map();
+  for (const r of merged.relations || []) {
+    if (r.relationType !== 'requires' || r.from.kind !== 'analytics-spec' || r.to.kind !== 'element') continue;
+    if (!demo && r.reviewStatus === 'draft') continue;
+    if (!bySpec.has(r.from.id)) bySpec.set(r.from.id, { elements: new Set(), relations: [], draft: false });
+    const b = bySpec.get(r.from.id);
+    b.elements.add(r.to.id); b.relations.push(r.id);
+    if (r.reviewStatus === 'draft') b.draft = true;
+  }
+  const specs = [];
+  for (const [spec, b] of bySpec) {
+    const all = [...b.elements].sort();
+    const matched = all.filter(e => have.has(e)), missing = all.filter(e => !have.has(e));
+    if (!matched.length) continue;
+    specs.push({ spec, fit: missing.length ? 'partial' : 'complete', matched, missing, relations: b.relations.sort(), draft: b.draft });
+  }
+  specs.sort((a, b) => a.fit === b.fit ? (a.spec < b.spec ? -1 : 1) : (a.fit === 'complete' ? -1 : 1));
+  const status = specs.some(x => x.fit === 'complete') ? 'suits' : specs.length ? 'partly' : 'no-matching-profile';
+  return { format: FORMAT, demo, status, specs, matchedElements: [...have].sort() };
+}
+
+module.exports = { FORMAT, match, matchSpecs };
 
 if (require.main === module && process.argv.includes('--selftest')) {
   const assert = require('assert');
@@ -144,5 +174,28 @@ if (require.main === module && process.argv.includes('--selftest')) {
   assert.strictEqual(JSON.stringify(merged), before);
   // no patient data in the result: only element ids, relation ids, counts
   assert.ok(!/2026|Patient|obs-/.test(JSON.stringify(run('pt-dm2htn-c', true))));
+  // matchSpecs: which analytics profiles suit the data (S3.08a)
+  {
+    const { matchSpecs } = module.exports;
+    const specSlices = ['dm2', 'htn', 'dm2-htn'].map(k => JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'slices', `case-profile-${k}.slice.json`), 'utf8')));
+    for (const s of specSlices) assert.deepStrictEqual(validateSlice(s).errors, [], s.id);
+    const sm = mergeSlices([...specSlices, slices[2]]);
+    assert.deepStrictEqual(sm.conflicts, []);
+    const sp = (name, demo) => matchSpecs(sm, extractBundle(JSON.parse(fs.readFileSync(path.join(root, 'fixtures', `${name}.json`), 'utf8'))).items, { demo });
+    const line = r => r.specs.map(x => `${x.spec}:${x.fit}`);
+    assert.deepStrictEqual(line(sp('pt-dm2-a', true)), ['case.profile.dm2:complete', 'case.profile.dm2-htn:partial']);
+    assert.deepStrictEqual(sp('pt-dm2-a', true).specs[1].missing, ['core.blood-pressure', 'htn.hypertension']);
+    assert.deepStrictEqual(line(sp('pt-dm2htn-c', true)), ['case.profile.dm2:complete', 'case.profile.dm2-htn:complete', 'case.profile.htn:complete']);
+    assert.deepStrictEqual(line(sp('pt-htn-b', true)), ['case.profile.htn:complete', 'case.profile.dm2-htn:partial']);
+    const m = sp('pt-dm2-missing-a1c', true);
+    assert.deepStrictEqual([m.status, line(m)], ['partly', ['case.profile.dm2:partial', 'case.profile.dm2-htn:partial']]);
+    assert.deepStrictEqual(m.specs[0].missing, ['dm.hba1c']);
+    assert.ok(m.specs.every(x => x.draft === true));
+    // fever and empty: no matching profile; outside demo mode drafts are hidden
+    for (const n of ['pt-fever-d', 'pt-empty']) assert.deepStrictEqual([sp(n, true).status, sp(n, true).specs], ['no-matching-profile', []], n);
+    for (const n of ['pt-dm2-a', 'pt-dm2htn-c', 'pt-htn-b']) assert.deepStrictEqual([sp(n, false).status, sp(n, false).specs], ['no-matching-profile', []], n);
+    assert.strictEqual(JSON.stringify(sp('pt-dm2htn-c', true)), JSON.stringify(sp('pt-dm2htn-c', true)));
+    assert.ok(!/2026|Patient|obs-/.test(JSON.stringify(sp('pt-dm2htn-c', true))));
+  }
   console.log('matcher selftest passed');
 }

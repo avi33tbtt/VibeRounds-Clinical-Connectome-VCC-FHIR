@@ -33,3 +33,6 @@ An app merges the slices of its installed packages only.
 - `requires` from an element the patient has: one reading is enough. A package's `requires` (pathway, rule, analytics-spec) use the slice `requirements` for that element (`minReadings`, `maxIntervalHours` between the newest readings).
 - Not judged: recency such as "no HbA1c in 90 days" (no place for it in the relation format; it stays in VCF until S5.09), crosswalk codes, `involves`.
 - Fixtures: `fixtures/slices/fever-profile.slice.json`, `fixtures/slices/dm2-htn.slice.json` (draft, synthetic, codes `demo-1` unchecked, S0.10), with `docs/examples/slice-fever.json`. The apps copy this file with provenance (S3.08a, S3.09a).
+
+### `matchSpecs` (S3.08a): which analytics profile suits the data
+`matchSpecs(merged, items, { demo })` reads `requires` relations from an `analytics-spec` (a Case or Cohort profile or template) to elements. A spec with all its elements in the patient's data is `complete`, with some `partial` (with `matched` and `missing`), with none it is left out. `status`: `suits`, `partly` or `no-matching-profile`. Same draft rule as `match`. Fixtures: `fixtures/slices/case-profile-{dm2,htn,dm2-htn}.slice.json`. Readings counts and recency are not judged here.
