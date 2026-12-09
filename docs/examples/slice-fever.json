@@ -1,0 +1,88 @@
+{
+  "format": "connectome-slice/1",
+  "id": "fever.six-hourly-chart.slice",
+  "version": "0.1.0",
+  "status": "draft",
+  "package": {
+    "id": "fever.six-hourly-chart",
+    "type": "pathway",
+    "version": "0.1.0"
+  },
+  "nodes": [
+    {
+      "kind": "element",
+      "id": "core.fever",
+      "version": "0.1.0",
+      "name": "Fever"
+    },
+    {
+      "kind": "element",
+      "id": "core.body-temperature",
+      "version": "0.1.0",
+      "name": "Body temperature"
+    },
+    {
+      "kind": "pathway",
+      "id": "fever.six-hourly-chart",
+      "version": "0.1.0",
+      "name": "Six hourly fever chart"
+    }
+  ],
+  "relations": [
+    {
+      "id": "fever-requires-temperature",
+      "relationType": "requires",
+      "from": {
+        "kind": "element",
+        "id": "core.fever"
+      },
+      "to": {
+        "kind": "element",
+        "id": "core.body-temperature",
+        "version": "0.1.0"
+      },
+      "rationale": "Judging fever needs a measured temperature. Synthetic draft, not reviewed.",
+      "source": "authored",
+      "reviewStatus": "draft",
+      "version": "0.1.0"
+    },
+    {
+      "id": "fever-chart-requires-temperature",
+      "relationType": "requires",
+      "from": {
+        "kind": "pathway",
+        "id": "fever.six-hourly-chart"
+      },
+      "to": {
+        "kind": "element",
+        "id": "core.body-temperature"
+      },
+      "rationale": "The chart is made of temperature readings. Synthetic draft, not reviewed.",
+      "source": "authored",
+      "reviewStatus": "draft",
+      "version": "0.1.0"
+    }
+  ],
+  "concepts": [
+    {
+      "element": "core.body-temperature",
+      "codes": [
+        {
+          "system": "http://loinc.org",
+          "code": "8310-5",
+          "version": "demo-1"
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "chart-temperature-readings",
+      "element": "core.body-temperature",
+      "minReadings": 2,
+      "maxIntervalHours": 6,
+      "note": "Readings about six hours apart. Synthetic draft."
+    }
+  ],
+  "checksum": "sha256:ed77d91a6e056c97b64f359d186af70eb0faf92bf09e51910339e0d71b8b9407"
+}

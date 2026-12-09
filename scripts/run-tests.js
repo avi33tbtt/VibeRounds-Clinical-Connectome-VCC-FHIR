@@ -17,6 +17,7 @@ const SELFTESTS = [
   'src/marketplace/package-nodes.js',
   'src/connectome/structural-edges.js',
   'src/connectome/terminology-edges.js',
+  'src/connectome/slice.js',
   'src/server/app.js',
   'src/fhir/extract.js',
   'src/fhir/fixtures-check.js',
