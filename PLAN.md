@@ -158,6 +158,7 @@ Visual browsing is a **core deliverable**, not a cosmetic extra (T-075 to T-079b
 - V-021: Package-node `source` is the package's own file and checksum; a FHIR analytic (no file of its own) uses `fhir/manifest.json` and the manifest's sha256; the Marketplace commit is a required caller input.
 - V-023: Structural edges are `uses` (module roles and package links, kind in `context.note`) except case-analytic drill codes, which are `reports-on`; one edge per source file; no cohort-analytic or CCIS concept edges.
 - V-024: For new content the stack coding rule replaces V-007: SNOMED CT, LOINC for labs and vital signs, RxNorm for drugs. ICD-10 is only a read-side crosswalk from Marketplace modules; existing ICD10 nodes are kept, not deleted.
+- V-025 (S6.06a): The builder returns a `draft` connectome (schema rule: checksum null) and the checksum separately, `checksumOf` in `src/connectome/builder.js`: sha256 of the canonical JSON (sorted keys, no whitespace) with `checksum` set to null. The publisher (T-054) writes that value into a released connectome and checks it with the same function. Concepts the Marketplace names but no demo index has are kept as nodes with version `unversioned` and status `unverified`.
 - V-008: VCC links to analytic **ids** (with package+step provenance); it does not package or run analytics (finding from T-002).
 
 ---
@@ -198,7 +199,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 - [x] **T-045 (S)** `src/marketplace/diff.js`: compare two snapshots → per package `added | removed | changed (version, checksum, status)`; summary counts; stable JSON output. *Done when:* selftest covers add, remove, version bump, status change, no change.
 
 ### Phase 5: Connectome builder & store
-- [ ] **T-050 (M)** `src/connectome/builder.js`: assemble nodes + edges from T-023/T-042/T-043 into a `connectome/1` object; stable ordering; checksum. *Done when:* selftest builds DM2+HTN connectome twice with identical checksum.
+- [x] **T-050 (M)** `src/connectome/builder.js`: assemble nodes + edges from T-023/T-042/T-043 into a `connectome/1` object; stable ordering; checksum. *Done when:* selftest builds DM2+HTN connectome twice with identical checksum.
 - [ ] **T-051 (S)** Identity resolution: same concept via different codes/versions, `system|code` normalisation, unresolved-concept report. *Done when:* selftest covers duplicate + unresolved cases.
 - [ ] **T-052 (M)** `reviewed-clinical` authoring: add/edit `proposed` edges in a draft file; promote to `reviewed` only with evidence + reviewer id; every change appends to an audit log. *Done when:* selftest proves a proposed edge cannot reach published output.
 - [ ] **T-053 (S)** Graph queries: neighbours, path between concepts, "what packages relate to concept X", "what concepts does package Y use". *Done when:* selftests.

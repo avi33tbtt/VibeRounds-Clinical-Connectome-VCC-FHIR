@@ -40,7 +40,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `DECISIONS.md` (28 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
 - `NOTICE.md` (15 lines): Notices
-- `PLAN.md` (298 lines): VCC-FHIR: VibeRounds Clinical Connectome (FHIR edition) — PLAN & TRACKER
+- `PLAN.md` (299 lines): VCC-FHIR: VibeRounds Clinical Connectome (FHIR edition) — PLAN & TRACKER
 - `README.md` (29 lines): VibeRounds Clinical Connectome: FHIR edition (VCC-FHIR)
 
 ### `docs/`
@@ -96,7 +96,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `scripts/`
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
-- `run-tests.js` (37 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (38 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
 ### `src/connectome/`
@@ -120,6 +120,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitkeep` (0 lines)
 - `ccis.js` (311 lines): VCC-FHIR CCIS artefact scanner (T-041b). Pure, deterministic, read-only. No dependencies.
 - `concepts.js` (393 lines): VCC-FHIR Marketplace concept extractor (T-041). Pure, deterministic, read-only. No dependencies.
+- `diff.js` (132 lines): VCC-FHIR Marketplace diff (T-045). Pure, deterministic, no dependencies (Node >= 18).
 - `package-nodes.js` (188 lines): VCC-FHIR package nodes (T-042). Pure, deterministic, read-only. No dependencies (git is used only by readCloneCommit).
 - `reader.js` (275 lines): VCC-FHIR Marketplace reader (T-040). Read-only. No dependencies (Node >= 18).
 - `sync.js` (232 lines): VCC-FHIR Marketplace sync, the "Update" engine (T-044). No dependencies (Node >= 18).
