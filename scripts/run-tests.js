@@ -10,6 +10,7 @@ const SELFTESTS = [
   'src/terminology/loinc.js',
   'src/terminology/pins.js',
   'src/terminology/snomed.js',
+  'src/terminology/snomed-rf2.js',
   'src/marketplace/reader.js',
   'src/marketplace/concepts.js',
   'src/marketplace/ccis.js',

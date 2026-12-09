@@ -21,4 +21,13 @@ Prototype. Demo content only.
 - Code: `src/terminology/snomed.js`. Demo data: `terminology/snomed-demo.json` (13 concepts for DM2, hypertension, CKD, fever; status `unverified`).
 - **The demo subset is not a SNOMED CT release.** Names are typed from memory and the is-a links are a simplified hierarchy for tests (the real one has more levels and parents). Every code passes the SNOMED check digit (Verhoeff) and the concept partition, which catches a mistyped digit and nothing else. No release is committed (NOTICE.md, V-006).
 - Same shape as the LOINC index (`get`, `has`, `lookup`, `search`, `toConcept`), so `pins.js` works on it; plus `parents`, `children`, `ancestors`, `descendants` and `isA`. A concept with two parents is listed once under a shared ancestor, and a loop in the is-a links is refused when loading.
-- Still to do in T-021: the loader for a user-supplied RF2 snapshot (part b).
+
+## SNOMED CT RF2 loader (T-021, part b)
+
+- Code: `src/terminology/snomed-rf2.js`. Put your licensed release under `terminology/licensed/` (ignored by git), then:
+  `loadRf2('terminology/licensed/<release folder>', { codes: ['44054006', '38341003'] })`.
+- Reads the Concept, English Description and Relationship **Snapshot** files of one release date. Only active concepts, active names and active inferred is-a links are used. Concept status is `active`; the version is the release date.
+- `display` is the fully specified name without its tag. The language refset is not read, so this is **not** the preferred term.
+- With `codes`, the index holds those concepts and their ancestors, so `children` and `descendants` see only that set. Use it: loading a whole release has not been measured.
+- A missing path or file, mixed release dates, a missing column or a broken link stops the load with an error.
+- **Tested on made-up files in the RF2 layout only, not on a real release** (S0.10).

@@ -1,5 +1,5 @@
 'use strict';
-// SNOMED CT index with IS-A queries (T-021, part a: the index and the demo subset; the RF2 loader is part b). Pure, no dependencies.
+// SNOMED CT index with IS-A queries (T-021, part a: the index and the demo subset; the RF2 loader is part b, snomed-rf2.js). Pure, no dependencies.
 //   const S = require('./snomed');
 //   const idx = S.loadSubsetFile('terminology/snomed-demo.json');    // tiny hand-made demo subset, status "unverified"
 //   idx.get(code), idx.has(code), idx.lookup(code) -> { system, version, entry }, idx.search('dm2'), idx.toConcept(code)
