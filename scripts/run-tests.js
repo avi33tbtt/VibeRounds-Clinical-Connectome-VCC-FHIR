@@ -18,6 +18,7 @@ const SELFTESTS = [
   'src/connectome/structural-edges.js',
   'src/connectome/terminology-edges.js',
   'src/server/app.js',
+  'src/fhir/extract.js',
   // e.g. 'src/connectome/schema.js',
 ];
 

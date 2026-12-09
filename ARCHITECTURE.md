@@ -12,7 +12,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 | `src/marketplace/` | read Marketplace packages (`reader.js`), concepts, package nodes, CCIS |
 | `src/terminology/` | LOINC and SNOMED CT demo indexes, version pins (RF2 loader: `snomed-rf2.js`) |
 | `src/signals/` | rule schema (engine is S6.09) |
-| `src/context/`, `src/fhir/` | planned: context resolver, FHIR extraction |
+| `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
 | `src/server/app.js` | server (read-only API planned S6.11, explorer API S8.01) |
 | `ui/` | explorer UI (planned S8.02 to S8.07, Cytoscape vendored, no CDN) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
@@ -35,7 +35,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (8 lines)
 - `package.json` (12 lines)
-- `ARCHITECTURE.md` (133 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (134 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (28 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -75,13 +75,14 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `scripts/`
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
-- `run-tests.js` (30 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (31 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
 ### `src/connectome/`
 - `.gitkeep` (0 lines)
 - `schema.js` (427 lines): VCC-FHIR contracts: concept, package node, edge, connectome (T-010). Pure, no dependencies.
 - `structural-edges.js` (313 lines): VCC-FHIR structural edge generator (T-043). Pure, deterministic, read-only. No dependencies.
+- `terminology-edges.js` (87 lines): VCC-FHIR terminology edges (T-023). Pure, deterministic, read-only. No dependencies.
 
 ### `src/context/`
 - `.gitkeep` (0 lines)

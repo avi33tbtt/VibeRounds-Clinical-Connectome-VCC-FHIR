@@ -184,7 +184,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 - [x] **T-023 (S)** Terminology → `terminology`-class edges generator (IS-A etc.) for chosen concept set. *Done when:* edges validate under T-010/T-011.
 
 ### Phase 3: FHIR layer
-- [ ] **T-030 (M)** `src/fhir/extract.js`: from a FHIR Bundle extract concepts (Condition.code, Observation.code + value, MedicationRequest, Procedure, Encounter dates) normalised to `system|code` with dates and values. Handle R4 first; record R4B/R5 differences in `docs/FHIR-VERSIONS.md`. *Done when:* selftest on synthetic DM2 + HTN bundles.
+- [x] **T-030 (M)** `src/fhir/extract.js`: from a FHIR Bundle extract concepts (Condition.code, Observation.code + value, MedicationRequest, Procedure, Encounter dates) normalised to `system|code` with dates and values. Handle R4 first; record R4B/R5 differences in `docs/FHIR-VERSIONS.md`. *Done when:* selftest on synthetic DM2 + HTN bundles.
 - [ ] **T-031 (S)** `fixtures/`: 6 synthetic bundles (DM2 complete, DM2 missing HbA1c, DM2+HTN, HTN only, DM2 stale HbA1c, empty). Reuse generators from the two analytics apps where possible. *Done when:* all validate as FHIR Bundles (basic structural check).
 - [ ] **T-032 (S)** Concept-to-FHIR mapper data: for each demo concept, which FHIR resource/element/valueset carries it (`mappings/fhir-concept-map.json`). *Done when:* validator + selftest.
 
