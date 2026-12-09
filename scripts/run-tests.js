@@ -22,6 +22,7 @@ const SELFTESTS = [
   'src/server/app.js',
   'src/fhir/extract.js',
   'src/fhir/fixtures-check.js',
+  'src/fhir/concept-map.js',
   // e.g. 'src/connectome/schema.js',
 ];
 
