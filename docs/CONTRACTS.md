@@ -81,6 +81,8 @@ Not enforced: that the reviewer differs from the author (single-developer protot
 Edge ids are `edge|structural|<type>|<from>|<to>|<source tag>` (source tag = `module:<key>`, `profile:<key>` or `link:<kind>`). `provenance.source` is the file the statement was read from (with the tag for concept edges) and `provenance.sourceSha256` its verified checksum.
 Never made: cohort analytic -> concept (the metadata names the module only, so the analytic links to its module and no further), and CCIS package -> concept (CCIS field codes are local, V-020). A structural edge says "this package refers to this"; it is not a clinical claim.
 
+**Terminology edges (T-023, `src/connectome/terminology-edges.js`):** `is-a`, child -> parent, for the chosen SNOMED CT codes and their ancestors; id `edge|terminology|is-a|<from>|<to>`. Codes missing from the index are listed in `problems`. LOINC has no hierarchy here, so it makes none. Edges from the demo subset say `unverified` in `context.note`, although the contract's only origin for this class is `terminology-release`.
+
 Rule that never changes: **co-occurrence of two concepts never creates a clinical relationship.**
 
 ## 4. Connectome (`vcc-fhir/connectome/1`)

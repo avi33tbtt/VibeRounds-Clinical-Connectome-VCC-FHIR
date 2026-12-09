@@ -35,17 +35,17 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (8 lines)
 - `package.json` (12 lines)
-- `ARCHITECTURE.md` (131 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (133 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
-- `DECISIONS.md` (27 lines): Decisions
+- `DECISIONS.md` (28 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
 - `NOTICE.md` (15 lines): Notices
-- `PLAN.md` (297 lines): VCC-FHIR: VibeRounds Clinical Connectome (FHIR edition) — PLAN & TRACKER
+- `PLAN.md` (298 lines): VCC-FHIR: VibeRounds Clinical Connectome (FHIR edition) — PLAN & TRACKER
 - `README.md` (29 lines): VibeRounds Clinical Connectome: FHIR edition (VCC-FHIR)
 
 ### `docs/`
 - `.gitkeep` (0 lines)
-- `CONTRACTS.md` (149 lines): VCC-FHIR contracts (T-010)
+- `CONTRACTS.md` (151 lines): VCC-FHIR contracts (T-010)
 - `DEPLOY-RENDER.md` (10 lines): Deploy on Render (prototype)
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
@@ -75,7 +75,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `scripts/`
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
-- `run-tests.js` (29 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (30 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
 ### `src/connectome/`
@@ -108,6 +108,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitkeep` (0 lines)
 - `loinc.js` (271 lines): LOINC lookup and search (T-020). Pure, no dependencies.
 - `pins.js` (72 lines): Terminology version pins (T-022). Pure, no dependencies.
+- `snomed-rf2.js` (174 lines): SNOMED CT RF2 snapshot loader (T-021, part b). Reads the user's own licensed release from a local path; nothing from it is committed (V-006).
 - `snomed.js` (204 lines): SNOMED CT index with IS-A queries (T-021, part a: the index and the demo subset; the RF2 loader is part b, snomed-rf2.js). Pure, no dependencies.
 
 ### `terminology/`

@@ -16,6 +16,7 @@ const SELFTESTS = [
   'src/marketplace/ccis.js',
   'src/marketplace/package-nodes.js',
   'src/connectome/structural-edges.js',
+  'src/connectome/terminology-edges.js',
   'src/server/app.js',
   // e.g. 'src/connectome/schema.js',
 ];
