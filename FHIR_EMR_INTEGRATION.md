@@ -11,7 +11,7 @@ These rows are **not** part of this repo's "do next" order until the owner asks 
 - **UI standard:** the case and cohort analytics apps.
 
 ## Rows for this repo
-- [ ] **EMR-1** Record that the stack coding rule replaces V-007 for new content: ICD-10 only as a read-side crosswalk from Marketplace modules. Existing ICD10 nodes are not deleted silently.
+- [x] **EMR-1** Record that the stack coding rule replaces V-007 for new content: ICD-10 only as a read-side crosswalk from Marketplace modules. Existing ICD10 nodes are not deleted silently. Recorded as V-024 (`DECISIONS.md`).
 - [ ] **EMR-2** Signals API contract as part of T-070: input one patient's Bundle; output signals with rule id and version, matched, missing, evidence, review status.
 - [ ] **EMR-3** `ui/` follows the analytics apps' tokens and layout.
 - [ ] **EMR-4** Optional context reader for the `fhir_*_<batch>` tables (owner wants this schema). Needs an owner decision against V-001. Released connectomes stay as files.

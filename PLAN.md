@@ -157,6 +157,7 @@ Visual browsing is a **core deliverable**, not a cosmetic extra (T-075 to T-079b
 - V-022: Read-only deploy stub (`npm start`, /health + ui/) added ahead of T-070 for a Render check; T-070 stays open.
 - V-021: Package-node `source` is the package's own file and checksum; a FHIR analytic (no file of its own) uses `fhir/manifest.json` and the manifest's sha256; the Marketplace commit is a required caller input.
 - V-023: Structural edges are `uses` (module roles and package links, kind in `context.note`) except case-analytic drill codes, which are `reports-on`; one edge per source file; no cohort-analytic or CCIS concept edges.
+- V-024: For new content the stack coding rule replaces V-007: SNOMED CT, LOINC for labs and vital signs, RxNorm for drugs. ICD-10 is only a read-side crosswalk from Marketplace modules; existing ICD10 nodes are kept, not deleted.
 - V-008: VCC links to analytic **ids** (with package+step provenance); it does not package or run analytics (finding from T-002).
 
 ---
