@@ -11,6 +11,11 @@ Prototype. Demo content only.
 - Search: lowercase, every word must match; a synonym match scores above a name-word match above a substring match; ties go to the shorter (more general) name, then to the code. Exact code first.
 - `toConcept(code)` returns a node that passes the concept contract (`docs/CONTRACTS.md` section 1).
 
+## Versions (T-022)
+
+- Every index has `system` and `version`; `index.lookup(code)` returns `{ system, version, entry }` (or `null`), and `toConcept(code)` pins that version in the node.
+- `src/terminology/pins.js`: `checkPins(nodes, indexes)` compares each concept node's pinned version with the index now loaded for its system: `ok`, `version-changed`, `unknown-code` or `no-index`. It reports only; it never rewrites a node or an edge. A changed pin means a person looks at the edges of that concept again.
+
 ## SNOMED CT
 
 Not yet. T-021 adds the loader for your own licensed RF2 files plus a small demo subset. See `NOTICE.md`.

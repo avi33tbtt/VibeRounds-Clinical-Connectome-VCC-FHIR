@@ -67,6 +67,8 @@ function makeIndex({ version, source, entries }) {
     system: SYSTEM, version, source, size: byCode.size,
     has: code => byCode.has(code),
     get: code => byCode.get(code) || null,
+    // T-022: every lookup says which terminology version answered
+    lookup: code => (byCode.has(code) ? { system: SYSTEM, version, entry: byCode.get(code) } : null),
     all: () => sorted.slice(),
     search,
     toConcept(code) {
