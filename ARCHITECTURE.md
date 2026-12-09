@@ -33,9 +33,9 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### Root
 - `.gitattributes` (1 lines)
-- `.gitignore` (8 lines)
+- `.gitignore` (9 lines)
 - `package.json` (12 lines)
-- `ARCHITECTURE.md` (153 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (159 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (28 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -91,11 +91,12 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `mappings/`
 - `.gitkeep` (0 lines)
+- `fhir-concept-map.json` (54 lines)
 
 ### `scripts/`
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
-- `run-tests.js` (35 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (36 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
 ### `src/connectome/`
@@ -111,6 +112,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `src/fhir/`
 - `.gitkeep` (0 lines)
+- `concept-map.js` (119 lines): FHIR concept map (T-032): for each demo concept, the R4 element that carries it. Data: mappings/fhir-concept-map.json. Pure, read-only, no dependencies.
 - `extract.js` (133 lines): FHIR R4 extraction (T-030). Pure, read-only, no dependencies. docs/FHIR-VERSIONS.md says what differs in R4B and R5.
 - `fixtures-check.js` (42 lines): Checks the synthetic Bundles in fixtures/ (T-031): basic structure, checksums in fixtures/index.json, and that extract.js reads them.
 
