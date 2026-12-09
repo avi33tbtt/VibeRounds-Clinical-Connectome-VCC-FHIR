@@ -197,5 +197,22 @@ if (require.main === module && process.argv.includes('--selftest')) {
     assert.strictEqual(JSON.stringify(sp('pt-dm2htn-c', true)), JSON.stringify(sp('pt-dm2htn-c', true)));
     assert.ok(!/2026|Patient|obs-/.test(JSON.stringify(sp('pt-dm2htn-c', true))));
   }
+  // Cohort disease modules: the same matcher over cohort.module.* slices (S3.09a)
+  {
+    const { matchSpecs } = module.exports;
+    const mods = ['dm2', 'htn', 'dm2-htn'].map(k => JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'slices', `cohort-module-${k}.slice.json`), 'utf8')));
+    for (const s of mods) assert.deepStrictEqual(validateSlice(s).errors, [], s.id);
+    const both = mergeSlices([...mods, ...['dm2', 'htn', 'dm2-htn'].map(k => JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'slices', `case-profile-${k}.slice.json`), 'utf8'))), slices[2]]);
+    assert.deepStrictEqual(both.conflicts, [], 'module and profile slices share elements without conflict');
+    const cm = mergeSlices([...mods, slices[2]]);
+    assert.deepStrictEqual(cm.conflicts, []);
+    const sp = (name, demo) => matchSpecs(cm, extractBundle(JSON.parse(fs.readFileSync(path.join(root, 'fixtures', `${name}.json`), 'utf8'))).items, { demo });
+    const line = r => r.specs.map(x => `${x.spec}:${x.fit}`);
+    assert.deepStrictEqual(line(sp('pt-dm2-a', true)), ['cohort.module.dm2:complete', 'cohort.module.dm2-htn:partial']);
+    assert.deepStrictEqual(line(sp('pt-dm2htn-c', true)), ['cohort.module.dm2:complete', 'cohort.module.dm2-htn:complete', 'cohort.module.htn:complete']);
+    assert.deepStrictEqual(line(sp('pt-htn-b', true)), ['cohort.module.htn:complete', 'cohort.module.dm2-htn:partial']);
+    for (const n of ['pt-fever-d', 'pt-empty']) assert.deepStrictEqual([sp(n, true).status, sp(n, true).specs], ['no-matching-profile', []], n);
+    for (const n of ['pt-dm2-a', 'pt-dm2htn-c', 'pt-htn-b']) assert.strictEqual(sp(n, false).status, 'no-matching-profile', n);
+  }
   console.log('matcher selftest passed');
 }

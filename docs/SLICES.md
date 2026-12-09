@@ -36,3 +36,6 @@ An app merges the slices of its installed packages only.
 
 ### `matchSpecs` (S3.08a): which analytics profile suits the data
 `matchSpecs(merged, items, { demo })` reads `requires` relations from an `analytics-spec` (a Case or Cohort profile or template) to elements. A spec with all its elements in the patient's data is `complete`, with some `partial` (with `matched` and `missing`), with none it is left out. `status`: `suits`, `partly` or `no-matching-profile`. Same draft rule as `match`. Fixtures: `fixtures/slices/case-profile-{dm2,htn,dm2-htn}.slice.json`. Readings counts and recency are not judged here.
+
+### Cohort module slices (S3.09a)
+`fixtures/slices/cohort-module-{dm2,htn,dm2-htn}.slice.json`: one `analytics-spec` per installed Cohort disease module (`cohort.module.<key>`, package type `disease-module`) that `requires` the same elements as the Case profile of that key. Draft, synthetic, codes `demo-1` unchecked (S0.10). The Cohort `ckd` module has no slice: the encyclopedia has no CKD element yet, so a CKD patient matches no module until one is added in the Marketplace. The Cohort app copies these files with provenance.
