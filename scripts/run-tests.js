@@ -19,6 +19,7 @@ const SELFTESTS = [
   'src/connectome/terminology-edges.js',
   'src/server/app.js',
   'src/fhir/extract.js',
+  'src/fhir/fixtures-check.js',
   // e.g. 'src/connectome/schema.js',
 ];
 

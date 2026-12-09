@@ -185,7 +185,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 
 ### Phase 3: FHIR layer
 - [x] **T-030 (M)** `src/fhir/extract.js`: from a FHIR Bundle extract concepts (Condition.code, Observation.code + value, MedicationRequest, Procedure, Encounter dates) normalised to `system|code` with dates and values. Handle R4 first; record R4B/R5 differences in `docs/FHIR-VERSIONS.md`. *Done when:* selftest on synthetic DM2 + HTN bundles.
-- [ ] **T-031 (S)** `fixtures/`: 6 synthetic bundles (DM2 complete, DM2 missing HbA1c, DM2+HTN, HTN only, DM2 stale HbA1c, empty). Reuse generators from the two analytics apps where possible. *Done when:* all validate as FHIR Bundles (basic structural check).
+- [x] **T-031 (S)** `fixtures/`: 6 synthetic bundles (DM2 complete, DM2 missing HbA1c, DM2+HTN, HTN only, DM2 stale HbA1c, empty). Reuse generators from the two analytics apps where possible. *Done when:* all validate as FHIR Bundles (basic structural check).
 - [ ] **T-032 (S)** Concept-to-FHIR mapper data: for each demo concept, which FHIR resource/element/valueset carries it (`mappings/fhir-concept-map.json`). *Done when:* validator + selftest.
 
 ### Phase 4: Marketplace connector

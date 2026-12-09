@@ -1,0 +1,18 @@
+{
+  "note": "Synthetic data only. Four files are copied unchanged from EMR contracts/fixtures (S1.05); three are made from pt-dm2-a.",
+  "copiedFromEmr": [
+    "pt-dm2-a",
+    "pt-dm2htn-c",
+    "pt-fever-d",
+    "pt-htn-b"
+  ],
+  "sha256": {
+    "pt-dm2-a": "9c195c6a2a1b1e44eed822010171c50e5a65122ebfeea261ce2438fea8992eb4",
+    "pt-dm2-missing-a1c": "b7ed012f8dbfc2332d31cdc37d405ae43545e32d771469689a5c3e3d937a645a",
+    "pt-dm2-stale-a1c": "279aefee61c230b0dad997f2deee4b8f81ba9853a9625f30f7459531b0e087f8",
+    "pt-dm2htn-c": "630f42d066f5c258e634e23705851cbaa9eb061a86ad7085ea43692fac6bb98c",
+    "pt-empty": "a0dad8d80d89b536c3f4b8faf3cdb143ffd0f65c47008268dc1b91cdf0693c9c",
+    "pt-fever-d": "e1e13c52eb42f6a79917ee576f77828be42d47f5e14d5033872a3623143abc32",
+    "pt-htn-b": "9bbbce4f45523e40ce0c12780259233a3dd9e570554b0e5ebe835400d4fe7689"
+  }
+}

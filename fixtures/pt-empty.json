@@ -1,0 +1,32 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "meta": {
+    "tag": [
+      {
+        "system": "urn:vcf:tag",
+        "code": "synthetic",
+        "display": "Synthetic test data, not a real patient"
+      }
+    ]
+  },
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pt-empty",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:vcf:tag",
+              "code": "synthetic",
+              "display": "Synthetic test data, not a real patient"
+            }
+          ]
+        },
+        "gender": "male",
+        "birthDate": "1968-03-21"
+      }
+    }
+  ]
+}
