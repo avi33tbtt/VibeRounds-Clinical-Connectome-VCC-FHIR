@@ -16,6 +16,9 @@ Prototype. Demo content only.
 - Every index has `system` and `version`; `index.lookup(code)` returns `{ system, version, entry }` (or `null`), and `toConcept(code)` pins that version in the node.
 - `src/terminology/pins.js`: `checkPins(nodes, indexes)` compares each concept node's pinned version with the index now loaded for its system: `ok`, `version-changed`, `unknown-code` or `no-index`. It reports only; it never rewrites a node or an edge. A changed pin means a person looks at the edges of that concept again.
 
-## SNOMED CT
+## SNOMED CT (T-021, part a)
 
-Not yet. T-021 adds the loader for your own licensed RF2 files plus a small demo subset. See `NOTICE.md`.
+- Code: `src/terminology/snomed.js`. Demo data: `terminology/snomed-demo.json` (13 concepts for DM2, hypertension, CKD, fever; status `unverified`).
+- **The demo subset is not a SNOMED CT release.** Names are typed from memory and the is-a links are a simplified hierarchy for tests (the real one has more levels and parents). Every code passes the SNOMED check digit (Verhoeff) and the concept partition, which catches a mistyped digit and nothing else. No release is committed (NOTICE.md, V-006).
+- Same shape as the LOINC index (`get`, `has`, `lookup`, `search`, `toConcept`), so `pins.js` works on it; plus `parents`, `children`, `ancestors`, `descendants` and `isA`. A concept with two parents is listed once under a shared ancestor, and a loop in the is-a links is refused when loading.
+- Still to do in T-021: the loader for a user-supplied RF2 snapshot (part b).

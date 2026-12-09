@@ -178,7 +178,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 
 ### Phase 2: Terminology
 - [x] **T-020 (M)** `src/terminology/loinc.js`: load a LOINC subset CSV/JSON, lookup by code, search by text. Ship a small **demo subset** (HbA1c 4548-4, glucose, creatinine, eGFR, BP panels 85354-9 / 8480-6 / 8462-4, lipids). *Done when:* selftest lookups + search pass.
-- [ ] **T-021 (M)** `src/terminology/snomed.js`: loader for a user-supplied RF2 snapshot path (concepts, descriptions, IS-A relationships) → in-memory index; plus a tiny hand-made **demo subset** (DM2, HTN, CKD, related findings) clearly marked demo. Ancestor/descendant queries. *Done when:* selftest passes on demo subset; loader errors clearly if RF2 path missing.
+- [ ] **T-021 (M)** *(split 2026-12-10: a = index, demo subset, is-a queries, built; b = RF2 snapshot loader, to do)* `src/terminology/snomed.js`: loader for a user-supplied RF2 snapshot path (concepts, descriptions, IS-A relationships) → in-memory index; plus a tiny hand-made **demo subset** (DM2, HTN, CKD, related findings) clearly marked demo. Ancestor/descendant queries. *Done when:* selftest passes on demo subset; loader errors clearly if RF2 path missing.
 - [x] **T-022 (S)** Terminology versioning: every concept lookup returns `{system, version}`; connectome nodes pin versions. *Done when:* selftest shows a version change is detected.
 - [ ] **T-023 (S)** Terminology → `terminology`-class edges generator (IS-A etc.) for chosen concept set. *Done when:* edges validate under T-010/T-011.
 

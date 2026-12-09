@@ -1,0 +1,170 @@
+{
+  "format": "vcc-fhir/terminology-subset/1",
+  "system": "http://snomed.info/sct",
+  "name": "SNOMED CT demo subset (DM2 / HTN / CKD)",
+  "version": "demo-1",
+  "status": "unverified",
+  "note": "Hand-made demo subset for the DM2 + HTN prototype, NOT a SNOMED CT release and NOT verified against one. Every code passes the SNOMED identifier check (Verhoeff check digit and concept partition), which catches a mistyped digit but not a wrong meaning. Display names are typed from memory. The is-a links are a SIMPLIFIED hierarchy for tests: the real hierarchy has more levels and more parents. SNOMED CT is licence-restricted (SNOMED International and its member National Release Centres); no release is committed here (NOTICE.md, V-006). Check everything against your own licensed release before any use beyond demos.",
+  "concepts": [
+    {
+      "code": "138875005",
+      "display": "SNOMED CT Concept (SNOMED RT+CTV3)",
+      "kind": "root",
+      "terms": [
+        "snomed ct concept",
+        "root"
+      ],
+      "parents": []
+    },
+    {
+      "code": "404684003",
+      "display": "Clinical finding",
+      "kind": "finding",
+      "terms": [
+        "finding"
+      ],
+      "parents": [
+        "138875005"
+      ]
+    },
+    {
+      "code": "64572001",
+      "display": "Disease",
+      "kind": "disorder",
+      "terms": [
+        "disease",
+        "disorder"
+      ],
+      "parents": [
+        "404684003"
+      ]
+    },
+    {
+      "code": "386661006",
+      "display": "Fever",
+      "kind": "finding",
+      "terms": [
+        "fever",
+        "pyrexia",
+        "febrile"
+      ],
+      "parents": [
+        "404684003"
+      ]
+    },
+    {
+      "code": "80394007",
+      "display": "Hyperglycemia",
+      "kind": "finding",
+      "terms": [
+        "hyperglycaemia",
+        "high blood sugar",
+        "high glucose"
+      ],
+      "parents": [
+        "404684003"
+      ]
+    },
+    {
+      "code": "73211009",
+      "display": "Diabetes mellitus",
+      "kind": "disorder",
+      "terms": [
+        "diabetes",
+        "dm"
+      ],
+      "parents": [
+        "64572001"
+      ]
+    },
+    {
+      "code": "44054006",
+      "display": "Diabetes mellitus type 2",
+      "kind": "disorder",
+      "terms": [
+        "type 2 diabetes",
+        "dm2",
+        "t2dm",
+        "niddm"
+      ],
+      "parents": [
+        "73211009"
+      ]
+    },
+    {
+      "code": "38341003",
+      "display": "Hypertensive disorder, systemic arterial",
+      "kind": "disorder",
+      "terms": [
+        "hypertension",
+        "high blood pressure",
+        "htn"
+      ],
+      "parents": [
+        "64572001"
+      ]
+    },
+    {
+      "code": "59621000",
+      "display": "Essential hypertension",
+      "kind": "disorder",
+      "terms": [
+        "primary hypertension",
+        "essential htn"
+      ],
+      "parents": [
+        "38341003"
+      ]
+    },
+    {
+      "code": "90708001",
+      "display": "Kidney disease",
+      "kind": "disorder",
+      "terms": [
+        "renal disease",
+        "nephropathy"
+      ],
+      "parents": [
+        "64572001"
+      ]
+    },
+    {
+      "code": "709044004",
+      "display": "Chronic kidney disease",
+      "kind": "disorder",
+      "terms": [
+        "ckd",
+        "chronic renal disease"
+      ],
+      "parents": [
+        "90708001"
+      ]
+    },
+    {
+      "code": "433144002",
+      "display": "Chronic kidney disease stage 3",
+      "kind": "disorder",
+      "terms": [
+        "ckd 3",
+        "ckd stage 3"
+      ],
+      "parents": [
+        "709044004"
+      ]
+    },
+    {
+      "code": "127013003",
+      "display": "Disorder of kidney due to diabetes mellitus",
+      "kind": "disorder",
+      "terms": [
+        "diabetic nephropathy",
+        "diabetic kidney disease",
+        "diabetic renal disease"
+      ],
+      "parents": [
+        "90708001",
+        "73211009"
+      ]
+    }
+  ]
+}
