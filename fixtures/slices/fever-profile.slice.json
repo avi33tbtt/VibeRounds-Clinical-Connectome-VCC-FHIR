@@ -1,0 +1,90 @@
+{
+  "format": "connectome-slice/1",
+  "id": "fever.profile.slice",
+  "version": "0.1.0",
+  "status": "draft",
+  "package": {
+    "id": "fever.profile",
+    "type": "profile",
+    "version": "0.1.0"
+  },
+  "nodes": [
+    {
+      "kind": "element",
+      "id": "core.fever",
+      "version": "0.1.0",
+      "name": "Fever"
+    },
+    {
+      "kind": "element",
+      "id": "core.body-temperature",
+      "version": "0.1.0",
+      "name": "Body temperature"
+    },
+    {
+      "kind": "pathway",
+      "id": "fever.six-hourly-chart",
+      "version": "0.1.0",
+      "name": "Six hourly fever chart"
+    }
+  ],
+  "relations": [
+    {
+      "id": "fever-signals-chart",
+      "relationType": "signals",
+      "from": {
+        "kind": "element",
+        "id": "core.fever"
+      },
+      "to": {
+        "kind": "pathway",
+        "id": "fever.six-hourly-chart"
+      },
+      "rationale": "A recorded fever may call for the six hourly chart. Synthetic draft, not reviewed.",
+      "source": "authored",
+      "reviewStatus": "draft",
+      "version": "0.1.0"
+    },
+    {
+      "id": "fever-requires-temperature",
+      "relationType": "requires",
+      "from": {
+        "kind": "element",
+        "id": "core.fever"
+      },
+      "to": {
+        "kind": "element",
+        "id": "core.body-temperature",
+        "version": "0.1.0"
+      },
+      "rationale": "Judging fever needs a measured temperature. Synthetic draft, not reviewed.",
+      "source": "authored",
+      "reviewStatus": "draft",
+      "version": "0.1.0"
+    }
+  ],
+  "concepts": [
+    {
+      "element": "core.fever",
+      "codes": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "386661006",
+          "version": "demo-1"
+        }
+      ]
+    },
+    {
+      "element": "core.body-temperature",
+      "codes": [
+        {
+          "system": "http://loinc.org",
+          "code": "8310-5",
+          "version": "demo-1"
+        }
+      ]
+    }
+  ],
+  "requirements": [],
+  "checksum": "sha256:35264b2b31d23a59e79f8ba211b264dcf644875cfb3a66018c31d609910c815b"
+}

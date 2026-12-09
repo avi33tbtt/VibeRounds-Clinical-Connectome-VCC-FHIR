@@ -25,3 +25,11 @@ An app merges the slices of its installed packages only.
 - The relation rules are restated in `slice.js` (VCC does not import Marketplace code). The selftest pins the relation type table; a change to the Marketplace validator must be copied here.
 - The example uses a demo LOINC code, not checked against a LOINC release (S0.10).
 - Export of slices from a built connectome is S6.15; publishing next to a package is S7.11.
+
+## Matcher (`src/connectome/matcher.js`, S6.14)
+`match(merged, items, { demo })`: merged slices and a patient's extracted items (`extractBundle().items`) in; `suggested`, `not-enough-data` (with `missing`: element, reason `absent`, `too-few-readings`, `interval-too-long` or `no-date`) or `no-match` out. By code, no LLM, no clock; the same input gives the same answer; nothing from the patient is copied into the result.
+- **Draft relations are hidden unless `demo: true`**, and in demo mode every result that rests on one says `draft: true`.
+- `signals` from an element the patient has (or a group it is `memberOf`): to an element, suggested when the patient lacks it; to a pathway, suggested when the pathway's `requires` are met, else not enough data.
+- `requires` from an element the patient has: one reading is enough. A package's `requires` (pathway, rule, analytics-spec) use the slice `requirements` for that element (`minReadings`, `maxIntervalHours` between the newest readings).
+- Not judged: recency such as "no HbA1c in 90 days" (no place for it in the relation format; it stays in VCF until S5.09), crosswalk codes, `involves`.
+- Fixtures: `fixtures/slices/fever-profile.slice.json`, `fixtures/slices/dm2-htn.slice.json` (draft, synthetic, codes `demo-1` unchecked, S0.10), with `docs/examples/slice-fever.json`. The apps copy this file with provenance (S3.08a, S3.09a).
