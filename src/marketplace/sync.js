@@ -1,5 +1,5 @@
 'use strict';
-// VCC-FHIR Marketplace sync, the "Update" engine core (T-044, part a). No dependencies (Node >= 18).
+// VCC-FHIR Marketplace sync, the "Update" engine (T-044). No dependencies (Node >= 18).
 //   sync(source, { cacheDir, now? }) -> Promise<{ status, snapshot, fingerprint, counts, previous }>
 //     source: anything reader.js accepts (local clone path, { kind: 'http', baseUrl })
 //     status: 'first' (no snapshot yet) | 'updated' (content differs from the current snapshot) | 'up-to-date' (nothing written)
@@ -9,16 +9,28 @@
 //   current(cacheDir) -> { dir, state } | null
 // Layout:  <cacheDir>/marketplace/<timestamp>/ (same relative paths as the Marketplace)  and  <cacheDir>/sync-state.json
 // catalog.json and refresh.json are navigation data read as JSON by the reader; they are stored re-serialised, not byte for byte.
-// Not here (S6.05b): Pages URL with raw-GitHub fallback, `git pull` of a clone, the refresh.json reviewed-checksum rule.
+//   syncFrom(sources, opts) -> sync() with the first source that can be read; adds `tried` (sources skipped). A source is skipped only when it cannot be
+//     reached (fetch-failed, http-error, missing); a checksum or format problem stops everything, so a bad copy is never hidden by a good one.
+//     A local source may carry `pull: true` to run `git pull --ff-only` in the clone first (a failed pull counts as not reachable).
+//   DEFAULT_SOURCES: the Pages address, then raw GitHub (both configurable by passing your own list).
+//   refresh.json (Marketplace ED-192): a listed file must be at its reviewed `to` checksum, and a file that changed since the current snapshot is accepted
+//   only if refresh.json lists that path with `from` = the old and `to` = the new checksum (released files never change, so they are refused).
 // Self-test:  node src/marketplace/sync.js --selftest
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { spawnSync } = require('child_process');
 const { loadMarketplace, MarketplaceError } = require('./reader');
 
 const STATE_FORMAT = 'vcc-fhir/sync-state/1';
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+
+const DEFAULT_SOURCES = [
+  { kind: 'http', baseUrl: 'https://avi33tbtt.github.io/Vibe-Rounds---Marketplace/' },
+  { kind: 'http', baseUrl: 'https://raw.githubusercontent.com/avi33tbtt/Vibe-Rounds---Marketplace/main/' }
+];
+const UNREACHABLE = new Set(['fetch-failed', 'http-error', 'missing']);
 
 class SyncError extends MarketplaceError { constructor(message, failures) { super(message, failures); this.name = 'SyncError'; } }
 
@@ -48,6 +60,26 @@ function collect(mp) {
 }
 const fingerprintOf = files => sha([...files].map(([p, b]) => `${p}\t${sha(b)}`).sort().join('\n'));
 
+// refresh.json rules; `prevDir` is the current snapshot or null. Throws with every problem found.
+function checkRefresh(files, mp, prevDir) {
+  const problems = [], add = (code, p, message) => problems.push({ code, path: p, message });
+  const list = (mp.refresh && Array.isArray(mp.refresh.refresh)) ? mp.refresh.refresh : [];
+  const listed = new Map();
+  for (const r of list) {
+    if (!r || typeof r.path !== 'string' || !/^[0-9a-f]{64}$/.test(String(r.from)) || !/^[0-9a-f]{64}$/.test(String(r.to))) { add('bad-entry', 'refresh.json', 'refresh entry needs path, from and to (sha256)'); continue; }
+    listed.set(r.path, r);
+    const b = files.get(r.path);
+    if (b && sha(b) !== r.to) add('refresh-mismatch', r.path, 'listed file is not at its reviewed checksum');
+  }
+  if (prevDir) for (const e of mp.entries()) {
+    const old = path.join(prevDir, e.path);
+    if (!fs.existsSync(old)) continue;
+    const was = sha(fs.readFileSync(old)), now = sha(files.get(e.path)), r = listed.get(e.path);
+    if (was !== now && !(r && r.from === was && r.to === now)) add('unlisted-change', e.path, 'file changed since the last snapshot and refresh.json does not list this change');
+  }
+  if (problems.length) throw new SyncError(`refresh check failed: ${problems.slice(0, 3).map(f => `${f.code} ${f.path}`).join('; ')}`, problems);
+}
+
 function writeAtomic(file, text) { const tmp = file + '.tmp'; fs.writeFileSync(tmp, text); fs.renameSync(tmp, file); }
 
 async function sync(source, options) {
@@ -57,6 +89,7 @@ async function sync(source, options) {
   const previous = readState(opts.cacheDir);
   const mp = await loadMarketplace(source, opts.reader);          // throws on any mismatch: nothing below runs
   const files = collect(mp);
+  checkRefresh(files, mp, previous && path.join(opts.cacheDir, 'marketplace', previous.current));
   const fingerprint = fingerprintOf(files);
   const counts = { files: files.size, ...mp.verification.counts };
   if (previous && previous.fingerprint === fingerprint) return { status: 'up-to-date', snapshot: previous.current, fingerprint, counts, previous: previous.current };
@@ -81,7 +114,27 @@ async function sync(source, options) {
   return { status: previous ? 'updated' : 'first', snapshot: name, fingerprint, counts, previous: previous ? previous.current : null };
 }
 
-module.exports = { sync, current, SyncError, STATE_FORMAT };
+function pull(dir) {
+  const r = spawnSync('git', ['-C', dir, 'pull', '--ff-only', '--quiet'], { encoding: 'utf8' });
+  if (r.status !== 0) throw new SyncError(`git pull failed in ${dir}: ${String(r.stderr || r.error || '').trim().slice(0, 200)}`, [{ code: 'fetch-failed', path: dir }]);
+}
+
+async function syncFrom(sources, options) {
+  const tried = [];
+  for (const src of sources || DEFAULT_SOURCES) {
+    try {
+      if (src.pull) pull(src.dir);
+      return { ...(await sync(src, options)), tried };
+    } catch (e) {
+      const f = e.failures || [];
+      if (e instanceof MarketplaceError && f.length && f.every(x => UNREACHABLE.has(x.code))) { tried.push({ source: src.baseUrl || src.dir, error: e.message }); continue; }
+      throw e;
+    }
+  }
+  throw new SyncError('no Marketplace source could be reached: ' + tried.map(t => `${t.source} (${t.error})`).join('; '), [{ code: 'no-source', path: '' }]);
+}
+
+module.exports = { sync, syncFrom, current, SyncError, STATE_FORMAT, DEFAULT_SOURCES };
 
 // ---- self-test (a small local Marketplace in a temporary folder) ---------------------------------------------------------
 module.exports.selftest = async function selftest() {
@@ -90,8 +143,8 @@ module.exports.selftest = async function selftest() {
   const mk = p => fs.mkdtempSync(path.join(os.tmpdir(), p));
   const mkt = mk('vcc-sync-mkt-'), cache = path.join(mk('vcc-sync-cache-'), 'cache');
   const w = (rel, content) => { const p = path.join(mkt, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, content); return Buffer.from(content); };
-  const build = (m1) => {
-    const art = w('artefacts/demo/0.1.0.json', '{"id":"demo","version":"0.1.0"}');
+  const build = (m1, artText) => {
+    const art = w('artefacts/demo/0.1.0.json', artText || '{"id":"demo","version":"0.1.0"}');
     const f1 = w('fhir/case/pathways/p1.json', '{"id":"p1"}\n'), f2 = w('fhir/cohort/modules/m1.json', m1);
     w('index.json', JSON.stringify({ format: 'ccis-market/1', entries: [{ id: 'demo', type: 'pathway', version: '0.1.0', status: 'draft', path: 'artefacts/demo/0.1.0.json', checksum: 'sha256:' + sha(art) }] }));
     w('catalog.json', JSON.stringify({ format: 'x', counts: {} }));
@@ -133,6 +186,47 @@ module.exports.selftest = async function selftest() {
   build('{"key":"m1","v":2}\n');
   fs.writeFileSync(path.join(cache, 'sync-state.json'), '{nope');
   await rejects(sync(mkt, { cacheDir: cache, now }), 'bad-state');
-  console.log('sync.js selftest: ok (first, up to date, changed, tampered, damaged state)');
+
+  // refresh.json: a changed artefact needs a matching listing; a listed file must be at its `to` checksum
+  const oldArt = sha(fs.readFileSync(path.join(mkt, 'artefacts/demo/0.1.0.json'))), newText = '{"id":"demo","version":"0.1.0","r":2}';
+  const cache2 = path.join(mk('vcc-sync-cache-'), 'cache');
+  await sync(mkt, { cacheDir: cache2, now });
+  build('{"key":"m1","v":2}\n', newText);
+  await rejects(sync(mkt, { cacheDir: cache2, now }), 'unlisted-change');
+  const listing = to => w('refresh.json', JSON.stringify({ refresh: [{ path: 'artefacts/demo/0.1.0.json', from: oldArt, to, reason: 'test' }] }));
+  listing('0'.repeat(64));
+  await rejects(sync(mkt, { cacheDir: cache2, now }), 'refresh-mismatch');
+  listing(sha(Buffer.from(newText)));
+  assert.strictEqual((await sync(mkt, { cacheDir: cache2, now })).status, 'updated');
+
+  // sources: Pages not live (404) falls back to raw; a bad copy does not fall back; an unreachable pull is reported
+  const http = require('http');
+  const server = http.createServer((req, res) => {
+    const m = /^\/(pages|raw)\/(.*)$/.exec(req.url); const f = m && m[1] === 'raw' && path.join(mkt, m[2]);
+    if (!f || !fs.existsSync(f)) { res.statusCode = 404; return res.end('no'); }
+    res.end(fs.readFileSync(f));
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = k => ({ kind: 'http', baseUrl: `http://127.0.0.1:${server.address().port}/${k}/` });
+  try {
+    const cache3 = path.join(mk('vcc-sync-cache-'), 'cache');
+    const viaRaw = await syncFrom([base('pages'), base('raw')], { cacheDir: cache3, now });
+    assert.deepStrictEqual([viaRaw.status, viaRaw.tried.length], ['first', 1]);
+    fs.writeFileSync(path.join(mkt, 'fhir/case/pathways/p1.json'), '{"id":"pX"}\n');
+    await rejects(syncFrom([base('raw'), mkt], { cacheDir: path.join(mk('vcc-sync-cache-'), 'cache'), now }), 'sha-mismatch');
+    build('{"key":"m1","v":2}\n', newText);
+    await assert.rejects(syncFrom([base('pages')], { cacheDir: cache3, now }), e => e.failures[0].code === 'no-source');
+  } finally { server.close(); }
+  await assert.rejects(syncFrom([{ kind: 'local', dir: mk('vcc-notgit-'), pull: true }], { cacheDir: cache2, now }), e => e.failures[0].code === 'no-source');
+
+  // git pull: a clone that is behind picks up the new commit
+  const git = (cwd, ...a) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' }); assert.strictEqual(r.status, 0, r.stderr); };
+  git(mkt, 'init', '-q'); git(mkt, 'add', '-A'); git(mkt, 'commit', '-qm', 'one');
+  const clone = path.join(mk('vcc-sync-clone-'), 'c'); git(path.dirname(clone), 'clone', '-q', mkt, clone);
+  const cache4 = path.join(mk('vcc-sync-cache-'), 'cache'), src = { kind: 'local', dir: clone, pull: true };
+  await syncFrom([src], { cacheDir: cache4, now });
+  build('{"key":"m1","v":3}\n', newText); git(mkt, 'add', '-A'); git(mkt, 'commit', '-qm', 'two');
+  assert.strictEqual((await syncFrom([src], { cacheDir: cache4, now })).status, 'updated');
+  console.log('sync.js selftest: ok (first, up to date, changed, tampered, damaged state, refresh rules, fallback, git pull)');
 };
 if (require.main === module && process.argv.includes('--selftest')) module.exports.selftest().catch(e => { console.error(e); process.exit(1); });

@@ -35,7 +35,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (9 lines)
 - `package.json` (12 lines)
-- `ARCHITECTURE.md` (159 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (161 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (28 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -122,6 +122,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `concepts.js` (393 lines): VCC-FHIR Marketplace concept extractor (T-041). Pure, deterministic, read-only. No dependencies.
 - `package-nodes.js` (188 lines): VCC-FHIR package nodes (T-042). Pure, deterministic, read-only. No dependencies (git is used only by readCloneCommit).
 - `reader.js` (275 lines): VCC-FHIR Marketplace reader (T-040). Read-only. No dependencies (Node >= 18).
+- `sync.js` (232 lines): VCC-FHIR Marketplace sync, the "Update" engine (T-044). No dependencies (Node >= 18).
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
