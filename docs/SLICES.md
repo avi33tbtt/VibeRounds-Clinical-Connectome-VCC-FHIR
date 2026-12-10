@@ -51,3 +51,6 @@ An app merges the slices of its installed packages only.
 
 ## Setup screen, part 1 (S6.19d)
 `ui/setup.html` (served at `/setup.html`): lists `GET /setup/catalogue` grouped, every item labelled draft or reviewed, with an on/off switch that posts to `/setup/change`. The admin token is typed into the page and kept in memory only (never stored, cleared from the field at once, lost on reload); without it the switches are disabled. Refusals are shown in words and the switch goes back. The preview, and the show reviewed or draft choice, are S6.19e. Browser check (not part of `npm test`): `python3 test/browser/setup-ui.check.py` (Playwright and Chromium needed).
+
+## Setup screen, part 2 (S6.19e)
+Beside each item a Preview button opens the `/setup/preview` text (what it does, data it needs, what it would do for each of the seven synthetic patients); it stays open across changes. A radio choice sets show reviewed or draft through `/setup/change` (admin token needed; draft is only shown on a demo-mode server and stays labelled). Same browser check: `python3 test/browser/setup-ui.check.py` (60 checks at 1200 and 375 px).

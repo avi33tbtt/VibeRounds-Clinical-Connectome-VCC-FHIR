@@ -20,6 +20,12 @@ li.item{border:1px solid var(--line);background:var(--card);border-radius:8px;pa
 .draft{color:var(--warn)}.reviewed{color:var(--ok)}
 .sw{display:flex;align-items:center;gap:.4rem;flex:0 0 auto;padding-top:.1rem}
 .sw input{width:1.4rem;height:1.4rem}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:1rem 0;padding:.5rem .8rem}legend{padding:0 .3rem;font-weight:600}
+fieldset label{display:block;margin:.25rem 0}
+.pv{margin-top:.5rem;border-top:1px dashed var(--line);padding-top:.5rem;font-size:.95rem}
+.pv h3{font-size:.95rem;margin:.6rem 0 .2rem}.pv ul{list-style:disc;padding-left:1.2rem}.pv li{margin:.15rem 0}
+.fx{border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem;margin:.3rem 0;background:var(--bg)}.fx b{display:block}
+button.small{padding:.15rem .6rem;font-size:.9rem;margin-top:.35rem}
 #msg{min-height:1.5rem;margin:.75rem 0;padding:.4rem .6rem;border-radius:6px}
 #msg.err{border:1px solid #b3261e;color:#b3261e}#msg.okm{border:1px solid var(--ok);color:var(--ok)}
 @media (prefers-color-scheme:dark){#msg.err{color:#ff8a80;border-color:#ff8a80}}
@@ -31,11 +37,17 @@ li.item{border:1px solid var(--line);background:var(--card);border-radius:8px;pa
 <div class="row"><label for="tok">Admin token</label>
 <input id="tok" type="password" autocomplete="off" aria-describedby="tokhelp"><button id="use" type="button">Use token</button></div>
 <p class="mut" id="tokhelp">Without a token you can look but not change. The token is kept in this page only and is lost when you close or reload it. It is checked when you make a change.</p>
+<fieldset id="showbox"><legend>What this installation may show</legend>
+<label><input type="radio" name="show" value="reviewed"> Reviewed content only</label>
+<label><input type="radio" name="show" value="draft"> Draft and reviewed content</label>
+<p class="mut" id="showhelp">Draft content is shown only on a server in demo mode, and always labelled draft. Nothing here makes a draft reviewed.</p></fieldset>
 <div id="msg" role="status" aria-live="polite"></div>
 <div id="list"></div>
 <script>
 'use strict';
 let token = '';
+const open = new Set();
+const OUT = { 'would-show': 'Would be shown', 'would-not-show': 'Nothing shown', 'would-suggest': 'Would be offered for review', 'would-say-data-missing': 'Would say data is missing', 'would-not-match': 'Nothing offered' };
 const $ = id => document.getElementById(id);
 const say = (t, cls) => { const m = $('msg'); m.textContent = t || ''; m.className = cls || ''; };
 const WHY = { 'not-admin': 'Only a signed-in admin may change the setup. Check the token.', 'unknown-item': 'This installation does not have that item any more. The list was read again.',
@@ -46,6 +58,7 @@ async function load() {
   try { const r = await fetch('/setup/catalogue'); cat = await r.json(); if (!r.ok) throw new Error(cat.error); }
   catch (e) { say('The setup could not be read' + (WHY[e.message] ? ': ' + WHY[e.message] : '.'), 'err'); $('mode').textContent = ''; $('list').textContent = ''; return; }
   $('mode').textContent = `Showing ${cat.show === 'draft' ? 'draft and reviewed' : 'reviewed only'} content${cat.demoMode ? ' (demo mode on)' : ''}. ${cat.items.filter(i => i.on).length} of ${cat.items.length} items are switched on. Nothing is on until an admin chooses it.`;
+  document.querySelectorAll('input[name=show]').forEach(rb => { rb.checked = rb.value === cat.show; rb.disabled = !token; });
   const list = $('list'); list.textContent = '';
   const byKey = new Map(cat.items.map(i => [i.kind + ':' + i.id, i]));
   for (const g of cat.groups) {
@@ -61,6 +74,10 @@ async function load() {
       const sw = el('label', 'sw'), cb = el('input'); cb.type = 'checkbox'; cb.setAttribute('role', 'switch'); cb.checked = it.on; cb.disabled = !token;
       cb.dataset.kind = it.kind; cb.dataset.id = it.id; cb.setAttribute('aria-label', `${it.title}: ${it.on ? 'on' : 'off'}`);
       cb.addEventListener('change', () => change(cb, it));
+      const pb = el('button', 'small', open.has(it.kind + ':' + it.id) ? 'Hide preview' : 'Preview'); pb.type = 'button'; pb.setAttribute('aria-expanded', open.has(it.kind + ':' + it.id) ? 'true' : 'false');
+      const pv = el('div', 'pv'); pv.hidden = !open.has(it.kind + ':' + it.id);
+      pb.addEventListener('click', () => togglePreview(it, pb, pv));
+      info.appendChild(pb); info.appendChild(pv); if (!pv.hidden) fillPreview(it, pv);
       sw.appendChild(cb); sw.appendChild(el('span', null, it.on ? 'On' : 'Off'));
       li.appendChild(info); li.appendChild(sw); ul.appendChild(li);
     }
@@ -68,16 +85,36 @@ async function load() {
   }
   if (!cat.items.length) list.appendChild(el('p', 'mut', 'Nothing is on offer yet.'));
 }
-async function change(cb, it) {
-  const want = cb.checked; cb.disabled = true;
+function ul(items) { const u = el('ul'); items.forEach(t => u.appendChild(el('li', null, t))); return u; }
+async function fillPreview(it, pv) {
+  pv.textContent = 'Loading the preview...';
   try {
-    const r = await fetch('/setup/change', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ action: want ? 'on' : 'off', kind: it.kind, id: it.id }) });
+    const r = await fetch(`/setup/preview?kind=${encodeURIComponent(it.kind)}&id=${encodeURIComponent(it.id)}`), j = await r.json();
+    if (!r.ok) { pv.textContent = WHY[j.error] || j.message || 'The preview could not be made.'; return; }
+    pv.textContent = '';
+    pv.appendChild(el('p', 'mut', 'Preview on synthetic patients only. Information, not advice.' + (j.status === 'draft' ? ' This item is a draft and has not been reviewed.' : '')));
+    pv.appendChild(el('h3', null, 'What it does')); pv.appendChild(ul(j.whatItDoes));
+    pv.appendChild(el('h3', null, 'Data it needs')); pv.appendChild(j.dataNeeded.length ? ul(j.dataNeeded) : el('p', 'mut', 'It does not name any data it needs.'));
+    pv.appendChild(el('h3', null, 'On the synthetic test patients'));
+    for (const f of j.onFixtures) { const d = el('div', 'fx'); d.appendChild(el('b', null, `${f.fixture}: ${OUT[f.outcome] || f.outcome}`)); d.appendChild(el('span', null, f.text)); pv.appendChild(d); }
+  } catch (e) { pv.textContent = 'The server could not be reached. No preview was made.'; }
+}
+function togglePreview(it, pb, pv) {
+  const k = it.kind + ':' + it.id;
+  if (open.has(k)) { open.delete(k); pv.hidden = true; pb.textContent = 'Preview'; pb.setAttribute('aria-expanded', 'false'); return; }
+  open.add(k); pv.hidden = false; pb.textContent = 'Hide preview'; pb.setAttribute('aria-expanded', 'true'); fillPreview(it, pv);
+}
+async function send(body, okText) {
+  try {
+    const r = await fetch('/setup/change', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { say(WHY[j.error] || j.message || 'The change was not made.', 'err'); await load(); return; }
-    await load(); say(`${it.title} is now ${want ? 'on' : 'off'}.`, 'okm');
+    await load(); say(okText, 'okm');
   } catch (e) { say('The server could not be reached. Nothing was changed.', 'err'); await load(); }
 }
-$('use').addEventListener('click', () => { token = $('tok').value.trim(); $('tok').value = ''; say(token ? 'Token held in this page. Switches are now usable.' : 'No token held.', token ? 'okm' : ''); document.querySelectorAll('#list input').forEach(c => { c.disabled = !token; }); });
+document.querySelectorAll('input[name=show]').forEach(rb => rb.addEventListener('change', () => { if (!rb.checked) return; document.querySelectorAll('input[name=show]').forEach(x => { x.disabled = true; }); send({ action: 'show', show: rb.value }, rb.value === 'draft' ? 'Draft and reviewed content may now be shown (demo mode only, labelled draft).' : 'Only reviewed content may now be shown.'); }));
+async function change(cb, it) { const want = cb.checked; cb.disabled = true; await send({ action: want ? 'on' : 'off', kind: it.kind, id: it.id }, `${it.title} is now ${want ? 'on' : 'off'}.`); }
+$('use').addEventListener('click', () => { token = $('tok').value.trim(); $('tok').value = ''; say(token ? 'Token held in this page. Switches are now usable.' : 'No token held.', token ? 'okm' : ''); document.querySelectorAll('#list input[role=switch], input[name=show]').forEach(c => { c.disabled = !token; }); });
 load();
 </script>
 </body></html>

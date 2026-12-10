@@ -36,7 +36,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (195 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (196 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -52,7 +52,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
 - `SIGNALS-API.md` (37 lines): Signals API (EMR-2 contract, S6.11a)
-- `SLICES.md` (53 lines): Connectome slice contract (`connectome-slice/1`)
+- `SLICES.md` (56 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
 ### `docs/examples/`
@@ -177,9 +177,13 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `loinc-demo.json` (320 lines)
 - `snomed-demo.json` (170 lines)
 
+### `test/browser/`
+- `setup-ui.check.py` (82 lines)
+
 ### `ui/`
 - `.gitkeep` (0 lines)
 - `index.html` (11 lines): VCC-FHIR (prototype)
+- `setup.html` (120 lines): Setup - VCC-FHIR (prototype)
 
 ### `vendor/`
 - `.gitkeep` (0 lines)
