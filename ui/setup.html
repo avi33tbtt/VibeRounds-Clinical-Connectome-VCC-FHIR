@@ -22,6 +22,7 @@ li.item{border:1px solid var(--line);background:var(--card);border-radius:8px;pa
 .sw input{width:1.4rem;height:1.4rem}
 fieldset{border:1px solid var(--line);border-radius:8px;margin:1rem 0;padding:.5rem .8rem}legend{padding:0 .3rem;font-weight:600}
 fieldset label{display:block;margin:.25rem 0}
+.upd{border-color:var(--warn)}
 .pv{margin-top:.5rem;border-top:1px dashed var(--line);padding-top:.5rem;font-size:.95rem}
 .pv h3{font-size:.95rem;margin:.6rem 0 .2rem}.pv ul{list-style:disc;padding-left:1.2rem}.pv li{margin:.15rem 0}
 .fx{border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem;margin:.3rem 0;background:var(--bg)}.fx b{display:block}
@@ -42,6 +43,7 @@ button.small{padding:.15rem .6rem;font-size:.9rem;margin-top:.35rem}
 <label><input type="radio" name="show" value="draft"> Draft and reviewed content</label>
 <p class="mut" id="showhelp">Draft content is shown only on a server in demo mode, and always labelled draft. Nothing here makes a draft reviewed.</p></fieldset>
 <div id="msg" role="status" aria-live="polite"></div>
+<div id="updates"></div>
 <div id="list"></div>
 <script>
 'use strict';
@@ -51,7 +53,8 @@ const OUT = { 'would-show': 'Would be shown', 'would-not-show': 'Nothing shown',
 const $ = id => document.getElementById(id);
 const say = (t, cls) => { const m = $('msg'); m.textContent = t || ''; m.className = cls || ''; };
 const WHY = { 'not-admin': 'Only a signed-in admin may change the setup. Check the token.', 'unknown-item': 'This installation does not have that item any more. The list was read again.',
-  'save-refused': 'Someone else changed the setup meanwhile. The list was read again; try again.', 'setup-damaged': 'The setup cannot be read, so nothing can be changed.', 'admins-damaged': 'The list of admins cannot be read. Nothing was changed.' };
+  'save-refused': 'Someone else changed the setup meanwhile. The list was read again; try again.', 'setup-damaged': 'The setup cannot be read, so nothing can be changed.', 'admins-damaged': 'The list of admins cannot be read. Nothing was changed.', 'not-on': 'That item is not switched on, so there is nothing to accept.', 'pin-failed': 'The pinned copy could not be saved. Nothing was changed.' };
+const STATE = { 'newer-version': 'A newer version is offered.', 'changed': 'The same version number is offered with other content.', 'other-version': 'A different, older version is offered.', 'not-offered': 'This item is no longer offered.' };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 async function load() {
   let cat;
@@ -61,6 +64,9 @@ async function load() {
   document.querySelectorAll('input[name=show]').forEach(rb => { rb.checked = rb.value === cat.show; rb.disabled = !token; });
   const list = $('list'); list.textContent = '';
   const byKey = new Map(cat.items.map(i => [i.kind + ':' + i.id, i]));
+  let up = null;
+  try { const r = await fetch('/setup/updates'); if (r.ok) up = await r.json(); } catch (e) { /* shown below */ }
+  renderUpdates(up, byKey);
   for (const g of cat.groups) {
     list.appendChild(el('h2', null, `${g.by}: ${g.key}`));
     const ul = el('ul');
@@ -84,6 +90,33 @@ async function load() {
     list.appendChild(ul);
   }
   if (!cat.items.length) list.appendChild(el('p', 'mut', 'Nothing is on offer yet.'));
+}
+function renderUpdates(up, byKey) {
+  const box = $('updates'); box.textContent = '';
+  box.appendChild(el('h2', null, 'Updates'));
+  if (!up) { box.appendChild(el('p', 'mut', 'The updates report could not be read.')); return; }
+  box.appendChild(el('p', 'mut', 'After an Update the pinned version of each switched-on item stays in use until an admin accepts the offered one. Accepting changes what this installation uses; it does not review anything.'));
+  if (!up.onChanged.length) box.appendChild(el('p', 'mut', 'Nothing that is switched on has changed.'));
+  if (up.offChangedCount) box.appendChild(el('p', 'mut', `${up.offChangedCount} other change${up.offChangedCount === 1 ? '' : 's'} from the last Update touch items that are switched off. They need no action.`));
+  const list = el('ul');
+  for (const u of up.onChanged) {
+    const it = byKey.get(u.kind + ':' + u.id), k = 'upd:' + u.kind + ':' + u.id, li = el('li', 'item upd'), info = el('div', 'info');
+    info.appendChild(el('div', 'title', it ? it.title : u.id));
+    info.appendChild(el('div', 'mut', `${u.kind === 'rule' ? 'Signal rule' : 'Slice'} ${u.id}`));
+    info.appendChild(el('div', 'draft', STATE[u.state] || u.state));
+    info.appendChild(el('div', null, u.offered ? `Pinned: version ${u.pinned.version}. Offered: version ${u.offered.version}. The pinned version stays in use until you accept.` : `Pinned: version ${u.pinned.version}. The pinned copy stays in use; there is nothing to accept.`));
+    const acts = el('div', 'row');
+    if (u.offered) {
+      const pb = el('button', 'small', open.has(k) ? 'Hide preview of the offered version' : 'Preview the offered version'); pb.type = 'button'; pb.setAttribute('aria-expanded', open.has(k) ? 'true' : 'false');
+      const pv = el('div', 'pv'); pv.hidden = !open.has(k);
+      pb.addEventListener('click', () => { if (open.has(k)) { open.delete(k); pv.hidden = true; pb.textContent = 'Preview the offered version'; pb.setAttribute('aria-expanded', 'false'); } else { open.add(k); pv.hidden = false; pb.textContent = 'Hide preview of the offered version'; pb.setAttribute('aria-expanded', 'true'); fillPreview(u, pv); } });
+      const ab = el('button', 'small', `Accept version ${u.offered.version}`); ab.type = 'button'; ab.dataset.accept = '1'; ab.disabled = !token;
+      ab.addEventListener('click', () => { ab.disabled = true; send({ action: 'accept', kind: u.kind, id: u.id }, `Version ${u.offered.version} of ${it ? it.title : u.id} is now the pinned version.`); });
+      acts.appendChild(pb); acts.appendChild(ab); info.appendChild(acts); info.appendChild(pv); if (!pv.hidden) fillPreview(u, pv);
+    }
+    li.appendChild(info); list.appendChild(li);
+  }
+  box.appendChild(list);
 }
 function ul(items) { const u = el('ul'); items.forEach(t => u.appendChild(el('li', null, t))); return u; }
 async function fillPreview(it, pv) {
@@ -114,7 +147,7 @@ async function send(body, okText) {
 }
 document.querySelectorAll('input[name=show]').forEach(rb => rb.addEventListener('change', () => { if (!rb.checked) return; document.querySelectorAll('input[name=show]').forEach(x => { x.disabled = true; }); send({ action: 'show', show: rb.value }, rb.value === 'draft' ? 'Draft and reviewed content may now be shown (demo mode only, labelled draft).' : 'Only reviewed content may now be shown.'); }));
 async function change(cb, it) { const want = cb.checked; cb.disabled = true; await send({ action: want ? 'on' : 'off', kind: it.kind, id: it.id }, `${it.title} is now ${want ? 'on' : 'off'}.`); }
-$('use').addEventListener('click', () => { token = $('tok').value.trim(); $('tok').value = ''; say(token ? 'Token held in this page. Switches are now usable.' : 'No token held.', token ? 'okm' : ''); document.querySelectorAll('#list input[role=switch], input[name=show]').forEach(c => { c.disabled = !token; }); });
+$('use').addEventListener('click', () => { token = $('tok').value.trim(); $('tok').value = ''; say(token ? 'Token held in this page. Switches are now usable.' : 'No token held.', token ? 'okm' : ''); document.querySelectorAll('#list input[role=switch], input[name=show], #updates button[data-accept]').forEach(c => { c.disabled = !token; }); });
 load();
 </script>
 </body></html>

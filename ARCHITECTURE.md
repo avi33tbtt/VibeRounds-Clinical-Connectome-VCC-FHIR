@@ -36,7 +36,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (200 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (201 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -52,7 +52,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
 - `SIGNALS-API.md` (37 lines): Signals API (EMR-2 contract, S6.11a)
-- `SLICES.md` (64 lines): Connectome slice contract (`connectome-slice/1`)
+- `SLICES.md` (67 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
 ### `docs/examples/`
@@ -155,6 +155,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `src/setup/`
 - `admin.js` (101 lines): VCC-FHIR setup admins and the one change route's logic (S6.19a, programme decision D-09: only an admin changes the setup, audited).
 - `catalogue.js` (102 lines): VCC-FHIR setup catalogue (S6.19b): what this installation could switch on. Read-only, pure apart from reading files. No dependencies.
+- `pinned.js` (95 lines): VCC-FHIR pinned copies (S6.20b, programme decision D-09): when an admin switches an item on, or accepts a newer version, a copy of the
 - `preview.js` (121 lines): VCC-FHIR setup preview (S6.19c): what a rule or slice would signal and what data it needs, in plain words, run on the synthetic fixtures only.
 - `select.js` (105 lines): VCC-FHIR setup selection (S6.18b, D-09): what the matcher and the signal engine may read under the installation's setup. Pure, no clock.
 - `store.js` (195 lines): VCC-FHIR installation setup store (S6.18a, programme decision D-09). One record per installation. No dependencies, no clock.
@@ -184,7 +185,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `ui/`
 - `.gitkeep` (0 lines)
 - `index.html` (11 lines): VCC-FHIR (prototype)
-- `setup.html` (120 lines): Setup - VCC-FHIR (prototype)
+- `setup.html` (153 lines): Setup - VCC-FHIR (prototype)
 
 ### `vendor/`
 - `.gitkeep` (0 lines)
