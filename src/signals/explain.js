@@ -49,7 +49,7 @@ function explain(signal, opts) {
   if (bad.length) throw new Error('explanation contains order-like wording: ' + bad.join(', '));
   return text;
 }
-module.exports = { explain };
+module.exports = { explain, name };
 
 const goldenPath = n => path.join(ROOT, 'fixtures', 'golden', n + '.explanations.json');
 const render = (n, signals) => JSON.stringify({ fixture: n, explanations: signals.map(s => ({ ruleId: s.ruleId, text: explain(s) })) }, null, 2) + '\n';

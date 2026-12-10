@@ -12,6 +12,7 @@
 //   A damaged setup file gives setup-damaged 500: no signals rather than a guess.
 //   POST /setup/change (S6.19a, the only write route): admin only (Authorization: Bearer <token>, admins in VCC_ADMINS_FILE, see src/setup/admin.js).
 //   GET /setup/catalogue (S6.19b): what could be switched on (installed rules and slices from cache/slices, or createServer slicesDir), grouped, draft or reviewed, with on and pinnedVersion.
+//   GET /setup/preview?kind=rule|slice&id=  (S6.19c): plain-words preview of one item on the synthetic fixtures (what it would show, what data it needs); no patient input.
 //        body { action:'on'|'off', kind:'rule'|'slice', id } or { action:'show', show:'reviewed'|'draft' }; 401 not-admin, 400 bad-json/bad-change, 404 unknown-item, 409 save-refused.
 //        The admin's name and the time go into the setup history; version and checksum come from the installed rule, not from the request.
 //   These two POST routes only compute an answer: the Bundle is not stored, not logged and never echoed back, also not in an error.
@@ -33,7 +34,7 @@ const MESSAGES = { 'bad-json': 'The body is not valid JSON.', 'bad-as-of': 'asOf
   'not-a-bundle': 'Expected one FHIR Bundle.', 'many-patients': 'A Bundle must hold one patient only.', 'not-found': 'not found', 'read-only': 'read-only', 'not-built': 'No connectome has been built yet. Run: npm run update.',
   'bad-system': 'Unknown code system. Use loinc, snomed, rxnorm, icd10 or the encoded system address.', 'bad-review-state': 'reviewState must be reviewed or all.', 'setup-damaged': 'The setup of this installation cannot be read. No signals are given.',
   'not-admin': 'Only a signed-in admin may change the setup.', 'bad-change': 'The change is not understood. Use action on or off with kind rule and an id, or action show with reviewed or draft.',
-  'unknown-item': 'This installation does not have that item.', 'admins-damaged': 'The list of admins cannot be read. Nothing was changed.', 'save-refused': 'The setup was changed by someone else meanwhile. Read it again and retry.' };
+  'unknown-item': 'This installation does not have that item.', 'admins-damaged': 'The list of admins cannot be read. Nothing was changed.', 'preview-failed': 'The preview could not be made for this item.', 'save-refused': 'The setup was changed by someone else meanwhile. Read it again and retry.' };
 const SYSTEM_ALIASES = { loinc: 'http://loinc.org', snomed: 'http://snomed.info/sct', rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm', icd10: 'http://hl7.org/fhir/sid/icd-10' };
 
 function loadRulesDir(dir) {
@@ -77,6 +78,7 @@ function createServer(options) {
   const { saveSetup } = require('../setup/store');
   const { loadAdmins, whoIs, applyChange } = require('../setup/admin');
   const { readSlices, buildCatalogue } = require('../setup/catalogue');
+  const { previewItem } = require('../setup/preview');
   const readSetup = () => { try { return loadSetup(cfg.setupFile); } catch (e) { return null; } };
   const graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus });
   return http.createServer((req, res) => {
@@ -156,6 +158,14 @@ function createServer(options) {
       if (!s) return fail('setup-damaged', 500);
       const { slices, skipped } = readSlices(cfg.slicesDir);
       return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/setup-catalogue/1', show: s.show, demoMode: cfg.demo, ...buildCatalogue({ slices, rules: cfg.rules, setup: s }), skipped, readOnly: true, notice: R.NOTICE }));
+    }
+    if (p === '/setup/preview') {   // S6.19c: plain-words preview of one item on the synthetic fixtures; never a patient
+      const kind = u.searchParams.get('kind'), id = u.searchParams.get('id');
+      if ((kind !== 'rule' && kind !== 'slice') || !id) return fail('bad-change', 400);
+      const item = (kind === 'rule' ? cfg.rules : readSlices(cfg.slicesDir).slices).find(x => x.id === id && (kind === 'slice' || x.status === 'reviewed' || x.status === 'draft'));
+      if (!item) return fail('unknown-item', 404);
+      let out; try { out = previewItem({ kind, item }); } catch (e) { return fail('preview-failed', 500); }
+      return send(200, TYPES['.json'], JSON.stringify({ ...out, readOnly: true }));
     }
     if (p === '/') p = '/index.html';
     const full = path.resolve(UI, '.' + p);
@@ -274,6 +284,13 @@ module.exports.selftest = async function selftest() {
         assert.strictEqual(js.items.find(i => i.id === 'case-profile-dm2.slice').checksum, cat1.items.find(i => i.id === 'case-profile-dm2.slice').checksum, 'pinned checksum is the slice\'s own, not the request\'s');
         for (const m of ['POST', 'PUT', 'DELETE']) assert.strictEqual((await fetch(b + '/setup/catalogue', { method: m, body: '{}' })).status, 405, m);
         await chg({ action: 'off', kind: 'slice', id: 'case-profile-dm2.slice' }, 'secret-token-of-dr-a');
+        // S6.19c: preview on fixtures only
+        const pv = async q => { const x = await fetch(b + '/setup/preview' + q); return [x.status, await x.json()]; };
+        let [ps, pj] = await pv('?kind=rule&id=dm2-hba1c-missing');
+        assert.deepStrictEqual([ps, pj.format, pj.readOnly, pj.status, pj.onFixtures.length, pj.onFixtures.filter(f => f.outcome === 'would-show').map(f => f.fixture)], [200, 'vcc-fhir/setup-preview/1', true, 'draft', 7, ['pt-dm2-missing-a1c']]);
+        [ps, pj] = await pv('?kind=slice&id=case-profile-dm2.slice'); assert.deepStrictEqual([ps, pj.kind, pj.dataNeeded.length > 0], [200, 'slice', true]);
+        assert.deepStrictEqual([(await pv('?kind=rule&id=nope'))[0], (await pv('?kind=slice&id=nope'))[0], (await pv('?kind=form&id=x'))[0], (await pv(''))[0]], [404, 404, 400, 400]);
+        assert.strictEqual((await fetch(b + '/setup/preview?kind=rule&id=dm2-hba1c-missing', { method: 'POST', body: JSON.stringify(fx('pt-dm2-a')) })).status, 405, 'a patient cannot be posted');
         r = await chg({ action: 'off', kind: 'rule', id: 'dm2-hba1c-missing' }, 'secret-token-of-dr-a'); assert.deepStrictEqual((await r.json()).items, []);
         assert.deepStrictEqual((await ask()).signals, [], 'off means no signal');
         assert.strictEqual((await fetch(b + '/setup/change')).status, 404);   // GET gives nothing

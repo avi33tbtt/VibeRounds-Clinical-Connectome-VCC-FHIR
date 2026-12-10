@@ -42,6 +42,7 @@ const SELFTESTS = [
   'src/setup/select.js',
   'src/setup/admin.js',
   'src/setup/catalogue.js',
+  'src/setup/preview.js',
   // e.g. 'src/connectome/schema.js',
 ];
 
