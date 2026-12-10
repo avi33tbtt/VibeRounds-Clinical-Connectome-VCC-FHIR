@@ -70,7 +70,7 @@ function previewSlice(slice) {
         parts.push(s.fit === 'complete' ? `${nm(s.spec)} suits this data: everything it needs is there${draftNote}.` : `${nm(s.spec)} partly suits this data. Found: ${s.matched.map(nm).join(', ')}. Not found: ${s.missing.map(nm).join(', ')}${draftNote}.`);
       }
     } else {
-      for (const r of match(merged, items, { demo: true }).results) {
+      for (const r of match(merged, items, { demo: true, asOf: ASOF }).results) {
         if (r.kind === 'suggested') { if (outcome === 'would-not-match') outcome = 'would-suggest'; parts.push(`${el(r.target)} would be offered for review${r.draft ? ' (draft)' : ''}.`); }
         else if (r.kind === 'not-enough-data') { outcome = 'would-say-data-missing'; parts.push(`${el(r.target)} would say data is missing: ${r.missing.map(m => `${nm(m.element)} (${m.reason === 'absent' ? 'not found' : m.reason.replace(/-/g, ' ')})`).join(', ')}${r.draft ? ' (draft)' : ''}.`); }
       }

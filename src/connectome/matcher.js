@@ -1,8 +1,9 @@
 'use strict';
 // Shared matcher, S6.14 (program/CONNECTOME_SLICES.md in the EMR repo, docs/SLICES.md). Pure, no dependencies, no clock, no network. By code, no LLM.
-//   match(merged, items, { demo })  -> { format, demo, status, results, matchedElements }
+//   match(merged, items, { demo, asOf, responses })  -> { format, demo, status, results, suppressed, gaps, matchedElements }
 //     merged  the result of mergeSlices (nodes, relations, concepts, requirements)
-//     items   patient items as from src/fhir/extract.js extractBundle().items: { concepts: ["system|code"], date }. Nothing else is read; nothing is kept.
+//     items   patient items as from src/fhir/extract.js extractBundle().items: { type, concepts: ["system|code"], date }. Nothing else is read; nothing is kept.
+//     asOf    the evaluation date for `when` (the clock is never read); responses: forms already filled, [{ formId, completed, authored }], none when left out
 //     demo    false (default): draft relations are ignored, as if they were not there. true: they are used and every result that rests on one says draft: true.
 // Result kinds:
 //   suggested         an element or pathway the patient's elements point at (signals), whose data is there (a pathway) or which the patient lacks (an element)
@@ -15,8 +16,12 @@
 // signals -> element: suggested when the patient lacks that element. signals -> pathway: the pathway's `requires` are checked;
 // all met -> suggested, else not-enough-data. `requires` from an element the patient has: checked too (one reading is enough).
 // A package's requires (from a pathway, rule or analytics-spec) use the slice's `requirements` for that element: minReadings, and maxIntervalHours between
-// the newest minReadings readings. Recency ("within 90 days") has no place in the relation format yet, so it is not judged here.
+// the newest minReadings readings.
+// `when` on a signals relation (S5.09c3, judged by ./when.js; only items of type Observation count for recency): it REPLACES "the patient lacks the element",
+// so an old reading can be asked for again. true: as above (a pathway's requires still apply). false: listed in `suppressed`. unknown: listed in `gaps`, never guessed.
 // Self-test:  node src/connectome/matcher.js --selftest
+
+const { evaluateWhen } = require('./when');
 
 const FORMAT = 'vcc-fhir/match/1';
 const PACKAGE_KINDS = ['pathway', 'rule', 'analytics-spec'];
@@ -36,6 +41,15 @@ function match(merged, items, opts = {}) {
     readings.get(el).push(it.date || null);
   }
   const have = new Set(readings.keys());
+
+  // the latest observation per code, for `when`: a dated one beats an undated one
+  const observations = {};
+  const time = d => { const t = Date.parse(d); return Number.isNaN(t) ? -Infinity : t; };
+  for (const it of items || []) if (it.type === 'Observation') for (const code of it.concepts || []) {
+    if (!observations[code] || time(it.date) > time(observations[code].date)) observations[code] = { date: it.date || null };
+  }
+  const context = { asOf: opts.asOf, observations, responses: opts.responses === undefined ? [] : opts.responses };
+  const suppressed = [], gaps = [];
   const requirement = new Map((merged.requirements || []).map(q => [q.element, q]));
 
   // groups the patient is in, through memberOf
@@ -69,7 +83,14 @@ function match(merged, items, opts = {}) {
 
   for (const r of relations) {
     if (r.relationType === 'signals' && holds(r.from)) {
-      if (r.to.kind === 'element') { if (!have.has(r.to.id)) put('suggested', key(r.to), r); }
+      if (r.when !== undefined) {
+        const w = evaluateWhen(r.when, context);
+        if (w.value !== true) {
+          (w.value === false ? suppressed : gaps).push({ target: key(r.to), relation: r.id, because: key(r.from), draft: r.reviewStatus === 'draft', trace: w.trace });
+          continue;
+        }
+      }
+      if (r.to.kind === 'element') { if (r.when !== undefined || !have.has(r.to.id)) put('suggested', key(r.to), r); }
       else if (r.to.kind === 'pathway') {
         const needs = relations.filter(x => x.relationType === 'requires' && key(x.from) === key(r.to)).map(x => lack(x.to.id, true)).filter(Boolean);
         put(needs.length ? 'not-enough-data' : 'suggested', key(r.to), r, needs);
@@ -82,8 +103,10 @@ function match(merged, items, opts = {}) {
 
   const results = [...out.values()].map(x => ({ ...x, because: [...new Set(x.because)].sort(), relations: x.relations.sort(), missing: x.missing.sort((a, b) => a.element < b.element ? -1 : 1) }))
     .sort((a, b) => a.kind === b.kind ? (a.target < b.target ? -1 : 1) : (a.kind < b.kind ? -1 : 1));
-  const status = results.some(x => x.kind === 'suggested') ? 'suggested' : results.length ? 'not-enough-data' : 'no-match';
-  return { format: FORMAT, demo, status, results, matchedElements: [...have].sort() };
+  const byRelation = (a, b) => (a.relation < b.relation ? -1 : 1);
+  // an undecided condition is never reported as "nothing to say"
+  const status = results.some(x => x.kind === 'suggested') ? 'suggested' : results.length || gaps.length ? 'not-enough-data' : 'no-match';
+  return { format: FORMAT, demo, status, results, suppressed: suppressed.sort(byRelation), gaps: gaps.sort(byRelation), matchedElements: [...have].sort() };
 }
 
 function matchSpecs(merged, items, opts = {}) {
@@ -174,6 +197,27 @@ if (require.main === module && process.argv.includes('--selftest')) {
   assert.strictEqual(JSON.stringify(merged), before);
   // no patient data in the result: only element ids, relation ids, counts
   assert.ok(!/2026|Patient|obs-/.test(JSON.stringify(run('pt-dm2htn-c', true))));
+  // `when` (S5.09c3): the two conditions VCF holds, on the four S1.05 Bundles and two variants; expected outcomes are VCF suggest's
+  {
+    const ws = JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'when', 'fever-dm2.slice.json'), 'utf8'));
+    assert.deepStrictEqual(validateSlice(ws).errors, []);
+    const wm = mergeSlices([ws]);
+    const items = n => extractBundle(JSON.parse(fs.readFileSync(path.join(root, 'fixtures', `${n}.json`), 'utf8'))).items;
+    const go = (n, extra) => match(wm, items(n), { demo: true, asOf: '2026-12-07', ...extra });
+    const out = r => [r.status, r.results.map(x => x.target), r.suppressed.map(x => x.target), r.gaps.map(x => x.target)];
+    const A1C = 'element:dm.hba1c', TEMP = 'element:core.body-temperature';
+    assert.deepStrictEqual(out(go('pt-dm2-a')), ['suggested', [A1C], [], []]);         // HbA1c 109 days old
+    assert.deepStrictEqual(out(go('pt-dm2-a', { asOf: '2026-11-18' })), ['no-match', [], [A1C], []]);   // exactly 90 days: still recent
+    assert.deepStrictEqual(out(go('pt-dm2-a', { asOf: '2026-11-19' })), ['suggested', [A1C], [], []]);  // 91 days: asked again although on record
+    assert.deepStrictEqual(out(go('pt-dm2htn-c')), ['no-match', [], [A1C], []]);
+    assert.deepStrictEqual(out(go('pt-fever-d')), ['no-match', [], [TEMP], []]);
+    assert.deepStrictEqual(out(go('pt-htn-b')), ['no-match', [], [], []]);
+    assert.deepStrictEqual(out(go('pt-dm2-missing-a1c')), ['suggested', [A1C], [], []]);
+    assert.deepStrictEqual(out(go('pt-dm2-missing-a1c', { responses: [{ formId: 'hba1c', completed: true, authored: '2026-12-01' }] })), ['no-match', [], [A1C], []]);
+    assert.deepStrictEqual(out(go('pt-dm2-a', { asOf: undefined })), ['not-enough-data', [], [], [A1C]]);
+    assert.deepStrictEqual(out(go('pt-dm2-a', { demo: false })), ['no-match', [], [], []]);
+    assert.ok(go('pt-dm2-missing-a1c').results[0].draft);
+  }
   // matchSpecs: which analytics profiles suit the data (S3.08a)
   {
     const { matchSpecs } = module.exports;
