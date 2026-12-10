@@ -200,7 +200,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 
 ### Phase 5: Connectome builder & store
 - [x] **T-050 (M)** `src/connectome/builder.js`: assemble nodes + edges from T-023/T-042/T-043 into a `connectome/1` object; stable ordering; checksum. *Done when:* selftest builds DM2+HTN connectome twice with identical checksum.
-- [ ] **T-051 (S)** Identity resolution: same concept via different codes/versions, `system|code` normalisation, unresolved-concept report. *Done when:* selftest covers duplicate + unresolved cases.
+- [x] **T-051 (S)** Identity resolution: same concept via different codes/versions, `system|code` normalisation, unresolved-concept report. *Done when:* selftest covers duplicate + unresolved cases.
 - [ ] **T-052 (M)** `reviewed-clinical` authoring: add/edit `proposed` edges in a draft file; promote to `reviewed` only with evidence + reviewer id; every change appends to an audit log. *Done when:* selftest proves a proposed edge cannot reach published output.
 - [ ] **T-053 (S)** Graph queries: neighbours, path between concepts, "what packages relate to concept X", "what concepts does package Y use". *Done when:* selftests.
 - [ ] **T-054 (M)** Publisher: write `connectome/released/<id>/<version>.json` (immutable), index file, checksum; refuse overwrite. *Done when:* second publish of the same version fails; new version succeeds.

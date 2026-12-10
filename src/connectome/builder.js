@@ -1,6 +1,7 @@
 'use strict';
 // VCC-FHIR connectome builder (T-050). Pure, deterministic, read-only. No dependencies.
-//   buildConnectome(mp, { marketplaceCommit, loinc?, snomed?, id?, version? }) -> { connectome, checksum, stats, problems }
+//   buildConnectome(mp, { marketplaceCommit, loinc?, snomed?, id?, version? }) -> { connectome, checksum, stats, problems, identity }
+//     identity    identity.js report on the concepts the Marketplace names (duplicates, unresolved); not part of the connectome or checksum
 //     mp          a VERIFIED Marketplace from reader.js loadMarketplace() (or a snapshot folder read through it)
 //     loinc, snomed  terminology indexes (default: the demo subsets in terminology/, status "unverified")
 //     connectome  a vcc-fhir/connectome/1 object, status "draft", checksum null (schema rule); nodes and edges sorted by id; no timestamps
@@ -20,6 +21,7 @@ const { buildStructuralEdges } = require('./structural-edges');
 const { buildTerminologyEdges } = require('./terminology-edges');
 const { buildPackageNodes } = require('../marketplace/package-nodes');
 const { extractConcepts } = require('../marketplace/concepts');
+const { resolveIdentity } = require('./identity');
 
 const FORMAT = 'vcc-fhir/connectome-build/1';
 const MARKET_NAME = 'Vibe-Rounds---Marketplace';
@@ -70,7 +72,8 @@ function buildConnectome(mp, opts) {
   const stats = { nodes: connectome.nodes.length, packages: pn.nodes.length, concepts: connectome.nodes.length - pn.nodes.length, edges: connectome.edges.length,
     structural: se.edges.length, terminology: te.edges.length };
   problems.sort((a, b) => (a.where + a.message < b.where + b.message ? -1 : 1));
-  return { format: FORMAT, connectome: v.ok ? connectome : null, checksum: v.ok ? checksumOf(connectome) : null, stats, problems };
+  return { format: FORMAT, connectome: v.ok ? connectome : null, checksum: v.ok ? checksumOf(connectome) : null, stats, problems,
+    identity: resolveIdentity(named, { loinc: idx.loinc, snomed: idx.snomed }) };
 }
 
 module.exports = { FORMAT, buildConnectome, checksumOf, canon };
@@ -89,12 +92,13 @@ module.exports.selftest = async function selftest() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vcc-build-'));
   const put = (rel, obj) => { const t = Buffer.from(JSON.stringify(obj, null, 2) + '\n'); fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), t); return t; };
   const mod = put('fhir/cohort/modules/dm2.json', { key: 'dm2', title: 'Type 2 diabetes', version: '0.1.0', status: 'demo', condition: { codes: [{ system: 'SNOMED', code: '44054006' }] },
-    labs: [{ name: 'hba1c', loinc: '4548-4' }], drugClasses: [{ name: 'Metformin', rxnorm: '6809' }] });
+    labs: [{ name: 'hba1c', loinc: '4548-4' }], drugClasses: [{ name: 'Metformin', rxnorm: ['6809'] }] });
   put('index.json', { format: 'ccis-market/1', entries: [] });
   put('fhir/manifest.json', { format: 'vibe-market-fhir/1', sources: {}, files: [{ path: 'fhir/cohort/modules/dm2.json', role: 'disease-module', sha256: wsha(mod), bytes: mod.length }],
     case: { pathways: [], analytics: [] }, cohort: { modules: [], analytics: [] } });
   const mini = buildConnectome(await loadMarketplace(dir), { marketplaceCommit: COMMIT });
   assert.deepStrictEqual(mini.problems, [], JSON.stringify(mini.problems));
+  assert.deepStrictEqual(mini.identity.unresolved, [{ id: 'http://www.nlm.nih.gov/research/umls/rxnorm|6809', reason: 'no-index' }]);
   const nodeIds = mini.connectome.nodes.map(n => n.id);
   for (const id of ['http://snomed.info/sct|44054006', 'http://snomed.info/sct|73211009', 'http://snomed.info/sct|64572001', 'http://loinc.org|4548-4']) assert.ok(nodeIds.includes(id), id);
   assert.ok(mini.connectome.nodes.some(n => n.kind === 'package' && n.key === 'dm2'));
@@ -125,6 +129,6 @@ module.exports.selftest = async function selftest() {
   assert.ok(a.stats.packages > 0 && a.stats.concepts > 0 && a.stats.structural > 0 && a.stats.terminology > 0, JSON.stringify(a.stats));
   assert.deepStrictEqual([a.checksum, JSON.stringify(a.connectome)], [b.checksum, JSON.stringify(b.connectome)], 'real clone: twice identical');
   assert.ok(a.connectome.nodes.some(n => n.kind === 'package' && n.key === 'dm2') && a.connectome.nodes.some(n => n.id === 'http://snomed.info/sct|38341003'));
-  console.log(`builder.js selftest: ok (mini Marketplace; real clone ${a.stats.nodes} nodes, ${a.stats.edges} edges, checksum ${a.checksum.slice(0, 12)}, twice identical)`);
+  console.log(`builder.js selftest: ok (mini Marketplace; real clone ${a.stats.nodes} nodes, ${a.stats.edges} edges, checksum ${a.checksum.slice(0, 12)}, twice identical; ${a.identity.unresolved.length} unresolved, ${a.identity.duplicates.length} duplicate)`);
 };
 if (require.main === module && process.argv.includes('--selftest')) module.exports.selftest().catch(e => { console.error(e); process.exit(1); });
