@@ -12,6 +12,7 @@
 //   A damaged setup file gives setup-damaged 500: no signals rather than a guess.
 //   POST /setup/change (S6.19a, the only write route): admin only (Authorization: Bearer <token>, admins in VCC_ADMINS_FILE, see src/setup/admin.js).
 //   GET /setup/catalogue (S6.19b): what could be switched on (installed rules and slices from cache/slices, or createServer slicesDir), grouped, draft or reviewed, with on and pinnedVersion.
+//   Pinned copies (S6.20b): switching an item on or accepting keeps a copy of the pinned content in <setup folder>/pinned (createServer pinnedDir); /signals reads the copy, so an Update changes nothing until an admin accepts (POST /setup/change action accept).
 //   GET /setup/updates (S6.20a): switched-on items whose pinned version is not what is offered now (newer-version, changed, other-version, not-offered), and a count of other changes the last Update saw; report only, applied: false.
 //   GET /setup/preview?kind=rule|slice&id=  (S6.19c): plain-words preview of one item on the synthetic fixtures (what it would show, what data it needs); no patient input.
 //        body { action:'on'|'off', kind:'rule'|'slice', id } or { action:'show', show:'reviewed'|'draft' }; 401 not-admin, 400 bad-json/bad-change, 404 unknown-item, 409 save-refused.
@@ -34,7 +35,8 @@ const ROOT = path.join(__dirname, '..', '..');
 const MESSAGES = { 'bad-json': 'The body is not valid JSON.', 'bad-as-of': 'asOf must be a date as YYYY-MM-DD.', 'too-large': 'The body is larger than 2 MB.',
   'not-a-bundle': 'Expected one FHIR Bundle.', 'many-patients': 'A Bundle must hold one patient only.', 'not-found': 'not found', 'read-only': 'read-only', 'not-built': 'No connectome has been built yet. Run: npm run update.',
   'bad-system': 'Unknown code system. Use loinc, snomed, rxnorm, icd10 or the encoded system address.', 'bad-review-state': 'reviewState must be reviewed or all.', 'setup-damaged': 'The setup of this installation cannot be read. No signals are given.',
-  'not-admin': 'Only a signed-in admin may change the setup.', 'bad-change': 'The change is not understood. Use action on or off with kind rule and an id, or action show with reviewed or draft.',
+  'not-admin': 'Only a signed-in admin may change the setup.', 'bad-change': 'The change is not understood. Use action on, off or accept with kind rule or slice and an id, or action show with reviewed or draft.',
+  'not-on': 'That item is not switched on, so there is no pinned version to accept.', 'pin-failed': 'The pinned copy could not be saved. Nothing was changed.',
   'unknown-item': 'This installation does not have that item.', 'admins-damaged': 'The list of admins cannot be read. Nothing was changed.', 'preview-failed': 'The preview could not be made for this item.', 'save-refused': 'The setup was changed by someone else meanwhile. Read it again and retry.' };
 const SYSTEM_ALIASES = { loinc: 'http://loinc.org', snomed: 'http://snomed.info/sct', rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm', icd10: 'http://hl7.org/fhir/sid/icd-10' };
 
@@ -66,7 +68,8 @@ function defaults(o) {
     cacheDir: o.cacheDir || path.join(ROOT, 'cache'),
     slicesDir: o.slicesDir || path.join(o.cacheDir || path.join(ROOT, 'cache'), 'slices'),
     adminsFile: o.adminsFile || process.env.VCC_ADMINS_FILE || path.join(ROOT, 'data', 'admins.json'),
-    setupFile: o.setupFile || process.env.VCC_SETUP_FILE || path.join(ROOT, 'data', 'setup.json') };
+    setupFile: o.setupFile || process.env.VCC_SETUP_FILE || path.join(ROOT, 'data', 'setup.json'),
+    pinnedDir: o.pinnedDir || null };   // null: a folder 'pinned' beside the setup file (S6.20b)
 }
 
 function createServer(options) {
@@ -82,6 +85,8 @@ function createServer(options) {
   const { readSlices, buildCatalogue } = require('../setup/catalogue');
   const { previewItem } = require('../setup/preview');
   const { updatesReport } = require('../setup/updates');
+  const { savePinned, withPinned, prunePinned } = require('../setup/pinned');
+  const pinnedDir = () => cfg.pinnedDir || path.join(path.dirname(cfg.setupFile), 'pinned');
   const readSetup = () => { try { return loadSetup(cfg.setupFile); } catch (e) { return null; } };
   const graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus });
   return http.createServer((req, res) => {
@@ -102,7 +107,7 @@ function createServer(options) {
         if (u.pathname === '/context') return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/context-response/1', asOf, connectome, context }));
         const setup = readSetup();
         if (!setup) return fail('setup-damaged', 500);
-        const on = select(setup, { rules: cfg.rules }, { demo: cfg.demo });   // slices play no part in rule signals
+        const on = select(setup, withPinned(pinnedDir(), setup, { rules: cfg.rules }), { demo: cfg.demo });   // the pinned copies come first (S6.20b); slices play no part in rule signals
         const out = evaluate(context, on.rules, { demo: on.demo });
         const explanations = {};
         for (const sg of out.signals) explanations[sg.ruleId] = explain(sg);
@@ -125,7 +130,9 @@ function createServer(options) {
         const at = cfg.now().toISOString().replace(/\.\d+Z$/, 'Z');
         const r = applyChange(cur, body, who, at, { rules: cfg.rules, slices: readSlices(cfg.slicesDir).slices });
         if (!r.ok) return fail(r.code, r.code === 'unknown-item' ? 404 : 400);
+        if (r.pinned) { try { savePinned(pinnedDir(), body.kind, r.pinned); } catch (e) { return fail('pin-failed', 500); } }
         try { saveSetup(cfg.setupFile, r.setup); } catch (e) { return fail('save-refused', 409); }
+        try { prunePinned(pinnedDir(), r.setup); } catch (e) { /* an old copy left behind is harmless */ }
         return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/setup-response/1', show: r.setup.show, demoMode: cfg.demo,
           items: r.setup.items.map(({ kind, id, version, checksum, at }) => ({ kind, id, version, checksum, at })), readOnly: false, notice: R.NOTICE }));
       });
@@ -312,6 +319,54 @@ module.exports.selftest = async function selftest() {
         assert.strictEqual((await fetch(b + '/setup/change')).status, 404);   // GET gives nothing
         assert.strictEqual((await chg('x'.repeat(5000), 'secret-token-of-dr-a')).status, 413);
       } finally { s.close(); noAdmins.close(); }
+    }
+    // ---- S6.20b: an Update changes nothing for a switched-on item until an admin accepts ----
+    {
+      const file = path.join(tmp, 'pin.json'), adminsFile = path.join(tmp, 'admins-pin.json'), TOK = 'secret-token-of-dr-b';
+      const { sha } = require('../setup/admin');
+      fs.writeFileSync(adminsFile, JSON.stringify([{ name: 'Dr B', tokenSha256: sha(TOK) }]));
+      const offered = demoRules.map(r => ({ ...r }));   // the list the server reads on each request; replaced below to stand for an Update
+      const s = createServer({ setupFile: file, adminsFile, slicesDir: path.join(ROOT, 'fixtures', 'slices'), connectome: { nodes: [], edges: [] }, rules: offered, demo: true, now: () => new Date('2026-12-10T07:00:00Z') });
+      await new Promise(r => s.listen(0, '127.0.0.1', r));
+      const b = `http://127.0.0.1:${s.address().port}`;
+      const chg = async body => { const r = await fetch(b + '/setup/change', { method: 'POST', headers: { Authorization: 'Bearer ' + TOK }, body: JSON.stringify(body) }); return [r.status, await r.json()]; };
+      const ask = async () => (await fetch(b + '/signals?asOf=2026-12-10', { method: 'POST', body: JSON.stringify(fx('pt-dm2-missing-a1c')) })).json();
+      const id = 'dm2-hba1c-missing', idx = offered.findIndex(r => r.id === id), pinnedFiles = () => { try { return fs.readdirSync(path.join(path.dirname(file), 'pinned', 'rule')); } catch (e) { return []; } };
+      try {
+        assert.deepStrictEqual((await chg({ action: 'accept', kind: 'rule', id }))[1].error, 'not-on', 'accept needs a switched-on item');
+        await chg({ action: 'show', show: 'draft' }); await chg({ action: 'on', kind: 'rule', id });
+        assert.strictEqual(pinnedFiles().length, 1, 'a copy of the pinned content is kept beside the setup');
+        const before = await ask();
+        assert.deepStrictEqual(before.signals.map(x => [x.ruleId, x.ruleVersion]), [[id, 1]]);
+        // an Update: the Marketplace now offers version 2 with other wording
+        offered[idx] = { ...offered[idx], version: 2, output: { ...offered[idx].output, message: 'Newer wording after an Update.' } };
+        const same = await ask();
+        assert.deepStrictEqual([same.signals, same.explanations, same.setup], [before.signals, before.explanations, before.setup], 'same Bundle, same answer after the Update');
+        assert.deepStrictEqual((await (await fetch(b + '/setup/updates')).json()).onChanged.map(x => `${x.id}:${x.state}`), [`${id}:newer-version`], 'the report says a newer version is offered');
+        // accept: the offered version is pinned under the admin's name, and the signals follow it
+        const [st, acc] = await chg({ action: 'accept', kind: 'rule', id, by: 'Mallory' });
+        assert.deepStrictEqual([st, acc.items.find(x => x.id === id).version], [200, 2]);
+        const after = await ask();
+        assert.deepStrictEqual(after.signals.map(x => [x.ruleId, x.ruleVersion]), [[id, 2]]);
+        assert.notDeepStrictEqual(after.explanations, before.explanations);
+        assert.ok(JSON.stringify(after).includes('Newer wording after an Update.') && !JSON.stringify(same).includes('Newer wording'));
+        const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+        assert.deepStrictEqual(stored.history.slice(-1).map(h => [h.action, h.id, h.version, h.by]), [['on', id, 2, 'Dr B']], 'audited under the admin, not the request');
+        assert.strictEqual(pinnedFiles().length, 1, 'only the copy of the pinned version is kept');
+        assert.deepStrictEqual((await (await fetch(b + '/setup/updates')).json()).onChanged, [], 'nothing left to accept');
+        // an item no longer offered keeps working from its copy; accept then says it has nothing to take
+        offered.splice(idx, 1);
+        assert.deepStrictEqual((await ask()).signals.map(x => x.ruleVersion), [2], 'a switched-on item that is no longer offered still runs from its copy');
+        assert.deepStrictEqual((await chg({ action: 'accept', kind: 'rule', id }))[1].error, 'unknown-item');
+        // a copy that was altered on disk is not used: the rule is left out and reported, never run
+        const cp = path.join(path.dirname(file), 'pinned', 'rule', pinnedFiles()[0]);
+        fs.writeFileSync(cp, JSON.stringify({ ...JSON.parse(fs.readFileSync(cp, 'utf8')), title: 'Altered' }));
+        const bad = await ask(); assert.deepStrictEqual([bad.signals, bad.setup.leftOut.map(x => x.reason)], [[], ['not-available']]);
+        // switching off removes the copy
+        await chg({ action: 'off', kind: 'rule', id }); assert.deepStrictEqual(pinnedFiles(), []);
+        // accept needs the admin token like every change
+        assert.strictEqual((await fetch(b + '/setup/change', { method: 'POST', body: JSON.stringify({ action: 'accept', kind: 'rule', id }) })).status, 401);
+      } finally { s.close(); }
     }
     // refusals: fixed text, no echo of the body
     const secret = 'Zelda Planted-Name';

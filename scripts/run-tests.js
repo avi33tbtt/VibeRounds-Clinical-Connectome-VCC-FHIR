@@ -44,6 +44,7 @@ const SELFTESTS = [
   'src/setup/catalogue.js',
   'src/setup/preview.js',
   'src/setup/updates.js',
+  'src/setup/pinned.js',
   // e.g. 'src/connectome/schema.js',
 ];
 

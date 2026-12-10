@@ -7,7 +7,7 @@
 //        state: 'newer-version' (offered version is higher), 'other-version' (offered version is lower or not comparable), 'changed' (same version, other content), 'not-offered' (gone)
 //     offChangedCount: the packages in lastDiff (the S6.05c diff saved by npm run update) that no switched-on slice belongs to. Counted, never listed as a change to apply.
 //     diffSeen: whether a diff was given. A rule has no Marketplace package, so a rule change shows only through its own pin.
-//   Keeping the pinned content in use, and accepting the new version, are S6.20b.
+//   Keeping the pinned content in use is src/setup/pinned.js; accepting the new version is action "accept" in src/setup/admin.js (S6.20b).
 // Self-test:  node src/setup/updates.js --selftest
 
 const { pinOf } = require('./select');
@@ -40,7 +40,7 @@ function updatesReport(setup, offered = {}, lastDiff = null) {
   return { format: FORMAT, applied: false, onChanged, offChangedCount: pk.filter(p => !onKeys.has(p.key)).length, diffSeen: !!lastDiff };
 }
 
-module.exports = { FORMAT, updatesReport };
+module.exports = { FORMAT, updatesReport, cmp };
 
 if (require.main === module && process.argv.includes('--selftest')) {
   const assert = require('assert'), path = require('path');
