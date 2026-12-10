@@ -1,0 +1,9 @@
+{
+  "fixture": "pt-htn-b",
+  "explanations": [
+    {
+      "ruleId": "cohort-analytics-available",
+      "text": "Draft rule, not reviewed by a clinician: shown for demonstration only. Cohort analytics for the active condition are available for review in the cohort app. Found in the record: Hypertensive disorder, systemic arterial (2021-05-04). Not found in the record: Diabetes mellitus type 2. Source: rule cohort-analytics-available, version 1, status draft, as of 2026-12-10. Information only. Prototype with synthetic data, not for clinical use."
+    }
+  ]
+}

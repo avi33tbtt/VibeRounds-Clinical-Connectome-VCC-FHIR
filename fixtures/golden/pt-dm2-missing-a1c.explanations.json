@@ -1,0 +1,13 @@
+{
+  "fixture": "pt-dm2-missing-a1c",
+  "explanations": [
+    {
+      "ruleId": "cohort-analytics-available",
+      "text": "Draft rule, not reviewed by a clinician: shown for demonstration only. Cohort analytics for the active condition are available for review in the cohort app. Found in the record: Diabetes mellitus type 2 (2019-03-12). Not found in the record: Hypertensive disorder, systemic arterial. Source: rule cohort-analytics-available, version 1, status draft, as of 2026-12-10. Information only. Prototype with synthetic data, not for clinical use."
+    },
+    {
+      "ruleId": "dm2-hba1c-missing",
+      "text": "Draft rule, not reviewed by a clinician: shown for demonstration only. No HbA1c result was found in the record. A diabetes monitoring pathway is available for review. Found in the record: Diabetes mellitus type 2 (2019-03-12). Not found in the record: Hemoglobin A1c/Hemoglobin.total in Blood. Source: rule dm2-hba1c-missing, version 1, status draft, as of 2026-12-10. Information only. Prototype with synthetic data, not for clinical use."
+    }
+  ]
+}

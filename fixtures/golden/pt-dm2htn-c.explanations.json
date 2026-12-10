@@ -1,0 +1,13 @@
+{
+  "fixture": "pt-dm2htn-c",
+  "explanations": [
+    {
+      "ruleId": "cohort-analytics-available",
+      "text": "Draft rule, not reviewed by a clinician: shown for demonstration only. Cohort analytics for the active condition are available for review in the cohort app. Found in the record: Diabetes mellitus type 2 (2016-01-20) and Hypertensive disorder, systemic arterial (2014-09-15). Source: rule cohort-analytics-available, version 1, status draft, as of 2026-12-10. Information only. Prototype with synthetic data, not for clinical use."
+    },
+    {
+      "ruleId": "dm2-htn-pathway",
+      "text": "Draft rule, not reviewed by a clinician: shown for demonstration only. Both type 2 diabetes and hypertension are active in the record. A combined cardiometabolic pathway is available for review. Found in the record: Diabetes mellitus type 2 (2016-01-20) and Hypertensive disorder, systemic arterial (2014-09-15). Source: rule dm2-htn-pathway, version 1, status draft, as of 2026-12-10. Information only. Prototype with synthetic data, not for clinical use."
+    }
+  ]
+}

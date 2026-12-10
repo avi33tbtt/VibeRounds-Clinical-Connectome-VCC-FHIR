@@ -9,6 +9,7 @@ const SELFTESTS = [
   'src/signals/rule-schema.js',
   'src/signals/engine.js',
   'src/signals/demo-rules.js',
+  'src/signals/explain.js',
   'src/terminology/loinc.js',
   'src/terminology/pins.js',
   'src/terminology/snomed.js',
