@@ -36,7 +36,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (196 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (200 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -52,7 +52,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
 - `SIGNALS-API.md` (37 lines): Signals API (EMR-2 contract, S6.11a)
-- `SLICES.md` (56 lines): Connectome slice contract (`connectome-slice/1`)
+- `SLICES.md` (59 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
 ### `docs/examples/`
@@ -111,8 +111,8 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
 - `publish-connectome.js` (112 lines): VCC-FHIR publisher (T-054): the working connectome (npm run update) -> an immutable release.
-- `run-tests.js` (55 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
-- `update-connectome.js` (128 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
+- `run-tests.js` (56 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `update-connectome.js` (130 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
 ### `src/connectome/`
@@ -150,7 +150,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (345 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Read-only except POST /setup/change (S6.19a): nothing else is stored, no other write routes. No dependencies
+- `app.js` (361 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Read-only except POST /setup/change (S6.19a): nothing else is stored, no other write routes. No dependencies
 
 ### `src/setup/`
 - `admin.js` (84 lines): VCC-FHIR setup admins and the one change route's logic (S6.19a, programme decision D-09: only an admin changes the setup, audited).

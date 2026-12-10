@@ -54,3 +54,6 @@ An app merges the slices of its installed packages only.
 
 ## Setup screen, part 2 (S6.19e)
 Beside each item a Preview button opens the `/setup/preview` text (what it does, data it needs, what it would do for each of the seven synthetic patients); it stays open across changes. A radio choice sets show reviewed or draft through `/setup/change` (admin token needed; draft is only shown on a demo-mode server and stays labelled). Same browser check: `python3 test/browser/setup-ui.check.py` (60 checks at 1200 and 375 px).
+
+## Setup updates report (S6.20a)
+`GET /setup/updates` (read-only, `src/setup/updates.js`): after `npm run update`, which switched-on items are no longer offered as pinned: `newer-version`, `changed` (same version, other content), `other-version`, `not-offered`; each with the pinned and the offered version and checksum. `offChangedCount` counts the packages in the last Update's diff (`cache/working/last-diff.json`, saved by `npm run update` when something changed) that no switched-on slice belongs to. Report only: `applied` is always false and the setup is never changed here. Today an item whose pinned content is replaced is simply not used (`select` leaves it out as `version-changed` or `checksum-changed`) until an admin switches it on again; keeping the pinned copy in use and a one-click accept are S6.20b.

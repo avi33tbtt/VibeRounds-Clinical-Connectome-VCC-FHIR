@@ -3,7 +3,7 @@
 //   npm run update -- [--dir <Marketplace clone>] [--pull] [--url <base URL> --commit <40 hex>] [--cache <dir>]
 //   Default --dir: ../Vibe-Rounds---Marketplace. The commit of a clone is read from git (a clone with local changes is refused).
 //   A web address carries no commit, so it must be given: it is never guessed (V-021).
-//   Writes only under the cache folder: marketplace/ (snapshots) and working/connectome.json + working/meta.json
+//   Writes only under the cache folder: marketplace/ (snapshots) and working/connectome.json + working/meta.json (+ working/last-diff.json when something changed)
 //   (snapshot, commit, checksum, packageStatus). It never touches connectome/released/.
 //   If the Marketplace content is unchanged, the earlier commit is kept, so the checksum stays the same.
 // Self-test:  node scripts/update-connectome.js --selftest
@@ -46,6 +46,7 @@ async function update(source, { cacheDir, commit, now }) {
   const changes = before && !same ? await diffSnapshots(path.join(snapshots, before.snapshot), path.join(snapshots, synced.snapshot)) : null;
   fs.mkdirSync(working, { recursive: true });
   writeAtomic(path.join(working, 'connectome.json'), built.connectome);
+  if (changes) writeAtomic(path.join(working, 'last-diff.json'), { format: 'vcc-fhir/last-diff/1', fromCommit: before.commit, toCommit: used, diff: changes });   // read by the setup updates report (S6.20a)
   writeAtomic(metaFile, { format: META_FORMAT, snapshot: synced.snapshot, commit: used, checksum: built.checksum, packageStatus: built.packageStatus });
   return { status: !before ? 'first' : same ? 'nothing-new' : 'updated', checksum: built.checksum, previousChecksum: before && before.checksum, stats: built.stats, diff: changes };
 }
@@ -110,6 +111,7 @@ module.exports.selftest = async function selftest() {
   assert.notStrictEqual(c.checksum, a.checksum);
   assert.deepStrictEqual(c.diff.packages.map(p => `${p.change}:${p.key}`), ['changed:cohort-module:dm2']);
   assert.ok(/changed: cohort-module:dm2 \(checksum\)/.test(summary(c)));
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(cacheDir, 'working', 'last-diff.json'), 'utf8')).diff.packages, c.diff.packages);   // S6.20a: saved for the setup report
   // uncommitted changes: refused, working connectome unchanged
   const kept = fs.readFileSync(path.join(cacheDir, 'working', 'meta.json'), 'utf8');
   build([]);

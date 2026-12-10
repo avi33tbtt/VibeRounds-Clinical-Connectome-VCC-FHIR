@@ -12,6 +12,7 @@
 //   A damaged setup file gives setup-damaged 500: no signals rather than a guess.
 //   POST /setup/change (S6.19a, the only write route): admin only (Authorization: Bearer <token>, admins in VCC_ADMINS_FILE, see src/setup/admin.js).
 //   GET /setup/catalogue (S6.19b): what could be switched on (installed rules and slices from cache/slices, or createServer slicesDir), grouped, draft or reviewed, with on and pinnedVersion.
+//   GET /setup/updates (S6.20a): switched-on items whose pinned version is not what is offered now (newer-version, changed, other-version, not-offered), and a count of other changes the last Update saw; report only, applied: false.
 //   GET /setup/preview?kind=rule|slice&id=  (S6.19c): plain-words preview of one item on the synthetic fixtures (what it would show, what data it needs); no patient input.
 //        body { action:'on'|'off', kind:'rule'|'slice', id } or { action:'show', show:'reviewed'|'draft' }; 401 not-admin, 400 bad-json/bad-change, 404 unknown-item, 409 save-refused.
 //        The admin's name and the time go into the setup history; version and checksum come from the installed rule, not from the request.
@@ -62,6 +63,7 @@ function defaults(o) {
     packageStatus = fs.existsSync(m) ? (JSON.parse(fs.readFileSync(m, 'utf8')).packageStatus || undefined) : undefined;
   }
   return { demo, connectome, loaded, rules, packageStatus, now: o.now || (() => new Date()),
+    cacheDir: o.cacheDir || path.join(ROOT, 'cache'),
     slicesDir: o.slicesDir || path.join(o.cacheDir || path.join(ROOT, 'cache'), 'slices'),
     adminsFile: o.adminsFile || process.env.VCC_ADMINS_FILE || path.join(ROOT, 'data', 'admins.json'),
     setupFile: o.setupFile || process.env.VCC_SETUP_FILE || path.join(ROOT, 'data', 'setup.json') };
@@ -79,6 +81,7 @@ function createServer(options) {
   const { loadAdmins, whoIs, applyChange } = require('../setup/admin');
   const { readSlices, buildCatalogue } = require('../setup/catalogue');
   const { previewItem } = require('../setup/preview');
+  const { updatesReport } = require('../setup/updates');
   const readSetup = () => { try { return loadSetup(cfg.setupFile); } catch (e) { return null; } };
   const graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus });
   return http.createServer((req, res) => {
@@ -158,6 +161,12 @@ function createServer(options) {
       if (!s) return fail('setup-damaged', 500);
       const { slices, skipped } = readSlices(cfg.slicesDir);
       return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/setup-catalogue/1', show: s.show, demoMode: cfg.demo, ...buildCatalogue({ slices, rules: cfg.rules, setup: s }), skipped, readOnly: true, notice: R.NOTICE }));
+    }
+    if (p === '/setup/updates') {   // S6.20a: what an Update changed for what is switched on; report only, nothing is applied
+      const s = readSetup();
+      if (!s) return fail('setup-damaged', 500);
+      let last = null; try { last = JSON.parse(fs.readFileSync(path.join(cfg.cacheDir, 'working', 'last-diff.json'), 'utf8')).diff; } catch (e) { /* none yet */ }
+      return send(200, TYPES['.json'], JSON.stringify({ ...updatesReport(s, { slices: readSlices(cfg.slicesDir).slices, rules: cfg.rules }, last), readOnly: true, notice: R.NOTICE }));
     }
     if (p === '/setup/preview') {   // S6.19c: plain-words preview of one item on the synthetic fixtures; never a patient
       const kind = u.searchParams.get('kind'), id = u.searchParams.get('id');
@@ -284,6 +293,13 @@ module.exports.selftest = async function selftest() {
         assert.strictEqual(js.items.find(i => i.id === 'case-profile-dm2.slice').checksum, cat1.items.find(i => i.id === 'case-profile-dm2.slice').checksum, 'pinned checksum is the slice\'s own, not the request\'s');
         for (const m of ['POST', 'PUT', 'DELETE']) assert.strictEqual((await fetch(b + '/setup/catalogue', { method: m, body: '{}' })).status, 405, m);
         await chg({ action: 'off', kind: 'slice', id: 'case-profile-dm2.slice' }, 'secret-token-of-dr-a');
+        // S6.20a: the updates report; the offered rule moves to a newer version, the pin does not
+        const up0 = await (await fetch(b + '/setup/updates')).json(); assert.deepStrictEqual([up0.format, up0.applied, up0.readOnly, up0.diffSeen], ['vcc-fhir/setup-updates/1', false, true, false]);
+        const upSet = JSON.parse(fs.readFileSync(file, 'utf8')); upSet.items.push({ kind: 'slice', id: 'gone.slice', version: '0.1.0', checksum: 'sha256:' + '2'.repeat(64), by: 'Dr A', at: '2026-12-10T06:00:00Z' }); upSet.history.push({ action: 'on', kind: 'slice', id: 'gone.slice', version: '0.1.0', checksum: 'sha256:' + '2'.repeat(64), by: 'Dr A', at: '2026-12-10T06:00:00Z' });
+        fs.writeFileSync(file, JSON.stringify(upSet));
+        const up1 = await (await fetch(b + '/setup/updates')).json(); assert.deepStrictEqual(up1.onChanged.map(x => `${x.id}:${x.state}`), ['gone.slice:not-offered']);
+        assert.strictEqual((await fetch(b + '/setup/updates', { method: 'POST', body: '{}' })).status, 405);
+        fs.writeFileSync(file, JSON.stringify({ ...upSet, items: upSet.items.filter(x => x.id !== 'gone.slice'), history: upSet.history.slice(0, -1) }));
         // S6.19c: preview on fixtures only
         const pv = async q => { const x = await fetch(b + '/setup/preview' + q); return [x.status, await x.json()]; };
         let [ps, pj] = await pv('?kind=rule&id=dm2-hba1c-missing');
