@@ -274,6 +274,17 @@
       ]
     },
     {
+      "code": "8310-5",
+      "display": "Body temperature",
+      "kind": "observation",
+      "unit": "Cel",
+      "terms": [
+        "body temperature",
+        "temperature",
+        "fever"
+      ]
+    },
+    {
       "code": "8867-4",
       "display": "Heart rate",
       "kind": "observation",

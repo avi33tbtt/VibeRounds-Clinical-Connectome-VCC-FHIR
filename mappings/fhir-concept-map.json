@@ -34,6 +34,7 @@
     {"system":"http://loinc.org","code":"39156-5","role":"observation","unit":"kg/m2","carriers":[{"element":"Observation.code","value":"quantity"}]},
     {"system":"http://loinc.org","code":"29463-7","role":"observation","unit":"kg","carriers":[{"element":"Observation.code","value":"quantity"}]},
     {"system":"http://loinc.org","code":"8302-2","role":"observation","unit":"cm","carriers":[{"element":"Observation.code","value":"quantity"}]},
+    {"system":"http://loinc.org","code":"8310-5","role":"observation","unit":"Cel","carriers":[{"element":"Observation.code","value":"quantity"}]},
     {"system":"http://loinc.org","code":"8867-4","role":"observation","unit":"/min","carriers":[{"element":"Observation.code","value":"quantity"}]},
     {"system":"http://loinc.org","code":"2823-3","role":"observation","unit":"mmol/L","carriers":[{"element":"Observation.code","value":"quantity"}]},
     {"system":"http://loinc.org","code":"2951-2","role":"observation","unit":"mmol/L","carriers":[{"element":"Observation.code","value":"quantity"}]},

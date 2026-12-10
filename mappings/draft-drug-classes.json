@@ -1,0 +1,12 @@
+{
+  "format": "vcc-fhir/draft-drug-classes/1",
+  "version": "demo-1",
+  "status": "unverified",
+  "note": "DRAFT, typed from memory for the three fixture medicines (S6.09c). RxNorm ingredient codes and class names are NOT checked against an RxNorm release (S0.10, S10). Used only when the Marketplace names no class for the code; always reported apart from Marketplace classes.",
+  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+  "classes": {
+    "6809": { "display": "metformin", "class": "biguanide" },
+    "29046": { "display": "lisinopril", "class": "ACE inhibitor" },
+    "161": { "display": "acetaminophen", "class": "analgesic and antipyretic" }
+  }
+}

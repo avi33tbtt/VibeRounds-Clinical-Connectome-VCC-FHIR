@@ -112,8 +112,8 @@ module.exports.selftest = () => {
       }
     }
   }
-  // known gaps, listed so a change is noticed: body temperature is not in the LOINC demo subset (needed for fever), and there is no RxNorm demo subset
-  assert.deepStrictEqual([...gaps].sort(), ['http://loinc.org|8310-5', 'http://www.nlm.nih.gov/research/umls/rxnorm|161', 'http://www.nlm.nih.gov/research/umls/rxnorm|29046', 'http://www.nlm.nih.gov/research/umls/rxnorm|6809']);
+  // known gaps, listed so a change is noticed: there is no RxNorm demo subset (body temperature 8310-5 was added in S6.09c)
+  assert.deepStrictEqual([...gaps].sort(), ['http://www.nlm.nih.gov/research/umls/rxnorm|161', 'http://www.nlm.nih.gov/research/umls/rxnorm|29046', 'http://www.nlm.nih.gov/research/umls/rxnorm|6809']);
   console.log(`concept-map.js selftest: ok (${map.concepts.length} concepts; ${gaps.size} fixture codes outside the demo indexes)`);
 };
 if (require.main === module && process.argv.includes('--selftest')) module.exports.selftest();

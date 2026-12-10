@@ -109,7 +109,7 @@ module.exports.selftest = () => {
   assert.throws(() => resolveIdentity([], { same: [{ a: refs[0], b: refs[3] }] }), /source/);
 
   // unresolved: each reason, and nothing is dropped silently
-  const u = resolveIdentity([{ system: 'local', code: 'x' }, { system: 'LOINC', code: 'abc' }, { system: 'RxNorm', code: '6809' }, { system: 'LOINC', code: '8310-5' }], { loinc, snomed });
+  const u = resolveIdentity([{ system: 'local', code: 'x' }, { system: 'LOINC', code: 'abc' }, { system: 'RxNorm', code: '6809' }, { system: 'LOINC', code: '2708-6' }], { loinc, snomed });
   assert.deepStrictEqual(u.unresolved.map(x => x.reason).sort(), ['bad-code', 'no-index', 'not-in-index', 'unknown-system']);
   assert.strictEqual(normalise('http://snomed.info/sct/900000000000207008/version/20240101', '44054006').id, dm2);
   assert.strictEqual(JSON.stringify(resolveIdentity(refs.slice().reverse(), { loinc, snomed })), JSON.stringify(r), 'order does not matter');

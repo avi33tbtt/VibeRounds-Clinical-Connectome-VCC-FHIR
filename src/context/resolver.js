@@ -4,7 +4,8 @@
 //     asOf          "YYYY-MM-DD", required; records dated after it are left out and counted
 //     conditions    active ones: { concepts, nodes, onset }        (otherConditions: the rest, with their status)
 //     observations  latest per concept: { concept, node, date, value, count }; an undated record is used only if none is dated
-//     medications   active ones: { concepts, nodes, classes }; a class is the Marketplace's drug-class label, only for codes it names
+//     medications   active ones: { concepts, nodes, classes, draftClasses }; a class is the Marketplace's drug-class label, only for codes it names;
+//                   draftClasses come from mappings/draft-drug-classes.json (unverified, S6.09c), only for codes with no Marketplace class
 //     encounter     { lastDate, daysAgo } or null
 //     uncoded, ignoredFuture   counts
 //   nodes / node name connectome concept nodes with the same system|code; empty or null when the connectome has none.
@@ -14,6 +15,7 @@
 //                "monitoring" is not expected here: it is often a procedure, which this resolver does not read. Self-test:  node src/context/resolver.js --selftest
 
 const { extractBundle } = require('../fhir/extract');
+const DRAFT_CLASSES = require('../../mappings/draft-drug-classes.json');   // unverified (S6.09c)
 
 const FORMAT = 'vcc-fhir/context/1';
 const ACTIVE_CONDITION = ['active', 'recurrence', 'relapse'];
@@ -53,7 +55,8 @@ function resolveContext(bundle, opts) {
   }
 
   const medications = of('MedicationRequest', 'MedicationStatement').filter(i => i.status === 'active').map(i => ({
-    concepts: i.concepts, nodes: nodesOf(i.concepts), classes: [...new Set(i.concepts.filter(c => drugs.has(c)).map(c => label.get(c)))].sort(byStr)
+    concepts: i.concepts, nodes: nodesOf(i.concepts), classes: [...new Set(i.concepts.filter(c => drugs.has(c)).map(c => label.get(c)))].sort(byStr),
+    draftClasses: [...new Set(i.concepts.filter(c => !drugs.has(c) && c.startsWith(DRAFT_CLASSES.system + '|')).map(c => (DRAFT_CLASSES.classes[c.slice(DRAFT_CLASSES.system.length + 1)] || {}).class).filter(Boolean))].sort(byStr)
   }));
 
   const lastDate = of('Encounter').filter(i => !['planned', 'arrived', 'triaged'].includes(i.status))
@@ -121,6 +124,12 @@ module.exports.selftest = () => {
   assert.strictEqual(run('pt-htn-b').observations.find(o => o.concept === loinc('8480-6')).count, 2);
   const fever = run('pt-fever-d');
   assert.deepStrictEqual([fever.conditions[0].nodes, fever.observations[0].node, fever.medications[0].classes], [[], null, []], 'codes outside the connectome are kept, unmapped');
+  // S6.09c draft codes: temperature is a known LOINC concept; each fixture medicine gets a draft class, never a Marketplace one
+  assert.ok(fever.observations.some(o => o.concept === loinc('8310-5')), 'body temperature is read from the fever Bundle');
+  assert.deepStrictEqual(fever.medications[0].draftClasses, ['analgesic and antipyretic']);
+  assert.deepStrictEqual(dm2.medications[0].draftClasses, [], 'a class the Marketplace names is not repeated as a draft');
+  assert.deepStrictEqual(run('pt-htn-b').medications[0].draftClasses, ['ACE inhibitor']);
+  assert.deepStrictEqual(run('pt-dm2htn-c').medications.map(m => m.draftClasses).sort(), [[], ['ACE inhibitor']]);
   const empty = run('pt-empty');
   assert.deepStrictEqual([empty.conditions, empty.observations, empty.medications, empty.encounter], [[], [], [], null]);
   // S6.09b missing expected data
