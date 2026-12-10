@@ -10,6 +10,7 @@
 // Self-test:  node src/connectome/slice.js --selftest
 
 const crypto = require('crypto');
+const { checkWhen } = require('./when');
 
 const FORMAT = 'connectome-slice/1';
 const STATUSES = ['draft', 'released'];
@@ -85,13 +86,14 @@ function validateSlice(s) {
 
   const relIds = new Set();
   list(s.relations, 'slice.relations', (r, at) => {
-    if (!fields(r, at, ['id', 'relationType', 'from', 'to', 'rationale', 'source', 'reviewStatus', 'version'], ['reviewer', 'evidence'])) return;
+    if (!fields(r, at, ['id', 'relationType', 'from', 'to', 'rationale', 'source', 'reviewStatus', 'version'], ['reviewer', 'evidence', 'when'])) return;
     if (typeof r.id !== 'string' || !REL_ID.test(r.id)) bad(`${at}.id`, 'must be lower-case words with hyphens');
     else if (relIds.has(r.id)) bad(`${at}.id`, 'is used twice in this slice');
     else relIds.add(r.id);
     if (r.relationType === 'coOccursWith') bad(`${at}.relationType`, 'coOccursWith is derived and never a relation (D6)');
     else oneOf(r.relationType, Object.keys(RELATION_TYPES), `${at}.relationType`);
     const t = RELATION_TYPES[r.relationType];
+    if ('when' in r) { if (r.relationType !== 'signals') bad(`${at}.when`, 'only a signals relation has a when condition'); else checkWhen(r.when, `${at}.when`, bad); }   // S5.09c1 (D-10)
     const keys = [];
     for (const side of ['from', 'to']) {
       const e = r[side];
@@ -209,6 +211,16 @@ if (require.main === module && process.argv.includes('--selftest')) {
 
   // the relation table is the Marketplace one (relation-set/1): five types, no coOccursWith
   assert.deepStrictEqual(Object.keys(RELATION_TYPES), ['requires', 'signals', 'memberOf', 'measuredBy', 'involves']);
+
+  // S5.09c1 (D-10): a signals relation may carry `when`; any other type may not; a bad condition is refused with its path; merge keeps it
+  { const W = { all: [{ not: { op: 'form-completed', formId: 'body-temperature', withinDays: 7 } }, { not: { op: 'recency', concept: 'http://loinc.org|8310-5', state: 'within', days: 7 } }] };
+    const withSignal = () => { const x = load(); x.relations.push({ ...x.relations[0], id: 'fever-signals-body-temperature', relationType: 'signals', to: { kind: 'element', id: 'core.body-temperature' } }); return x; };
+    const a = withSignal(); const i = a.relations.length - 1;
+    a.relations[i].when = W; seal(a); assert.deepStrictEqual(ok(a), [], 'when on a signals relation is accepted');
+    assert.deepStrictEqual(mergeSlices([a]).relations.find(r => r.id === a.relations[i].id).when, W, 'merge keeps when');
+    const b = load(); b.relations[0].when = W; seal(b); assert.ok(ok(b).some(e => /relations\[\d+\]\.when: only a signals relation/.test(e)), 'when on another type is refused');
+    const c = withSignal(); c.relations[i].when = { op: 'present', concept: 'http://loinc.org|8310-5' }; seal(c); assert.ok(ok(c).some(e => /\.when\.op: must be recency or form-completed/.test(e)), 'a bad condition is refused with its path');
+    const d = withSignal(); d.relations[i].when = W; assert.ok(ok(d).some(e => /checksum/.test(e)), 'adding when without sealing breaks the checksum'); }
 
   // each broken slice is refused with the path of the fault
   const cases = [
