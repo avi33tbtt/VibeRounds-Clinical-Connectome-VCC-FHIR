@@ -4,9 +4,12 @@
 //   GET /        -> ui/index.html;  other GETs serve files under ui/ only (path-checked)
 //   POST /context[?asOf=YYYY-MM-DD]  one patient's FHIR Bundle -> { format, asOf, connectome, context }          (S6.11a)
 //   POST /signals[?asOf=YYYY-MM-DD]  one patient's FHIR Bundle -> signals response, contract EMR-2: docs/SIGNALS-API.md (S6.11a)
+//   GET /connectome[?reviewState=reviewed|all]  the built connectome (404 not-built when none is loaded)                (S6.11b)
+//   GET /concept/:system/:code[?reviewState=]   one concept node, the packages naming it, its neighbours; :system is loinc, snomed, rxnorm, icd10
+//                or the URL-encoded system address. reviewState default "reviewed": hidden results are counted in hiddenCount, not shown.
 //   These two POST routes only compute an answer: the Bundle is not stored, not logged and never echoed back, also not in an error.
 //   Errors are fixed text with a code: bad-json 400, bad-as-of 400, too-large 413, not-a-bundle / many-patients 422.
-//   createServer({ connectome, rules, demo, now }): connectome (default: cache/working/connectome.json if present, else an empty graph),
+//   createServer({ connectome, rules, demo, now, cacheDir, packageStatus }): connectome (default: <cacheDir>/working/connectome.json if present, else an empty graph; cacheDir default cache/),
 //   rules (default: rules/reviewed/*.rule.json, plus rules/demo only when demo is true), demo (default: env VCC_DEMO=1), now (clock, default new Date()).
 // Listens on process.env.PORT (Render sets it), host 0.0.0.0.   Run: npm start
 // Self-test:  node src/server/app.js --selftest
@@ -20,7 +23,9 @@ const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' 
 const MAX_BODY = 2 * 1024 * 1024;
 const ROOT = path.join(__dirname, '..', '..');
 const MESSAGES = { 'bad-json': 'The body is not valid JSON.', 'bad-as-of': 'asOf must be a date as YYYY-MM-DD.', 'too-large': 'The body is larger than 2 MB.',
-  'not-a-bundle': 'Expected one FHIR Bundle.', 'many-patients': 'A Bundle must hold one patient only.', 'not-found': 'not found', 'read-only': 'read-only' };
+  'not-a-bundle': 'Expected one FHIR Bundle.', 'many-patients': 'A Bundle must hold one patient only.', 'not-found': 'not found', 'read-only': 'read-only', 'not-built': 'No connectome has been built yet. Run: npm run update.',
+  'bad-system': 'Unknown code system. Use loinc, snomed, rxnorm, icd10 or the encoded system address.', 'bad-review-state': 'reviewState must be reviewed or all.' };
+const SYSTEM_ALIASES = { loinc: 'http://loinc.org', snomed: 'http://snomed.info/sct', rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm', icd10: 'http://hl7.org/fhir/sid/icd-10' };
 
 function loadRulesDir(dir) {
   const R = require('../signals/rule-schema');
@@ -36,12 +41,17 @@ function defaults(o) {
   const demo = o.demo !== undefined ? !!o.demo : process.env.VCC_DEMO === '1';
   let connectome = o.connectome, loaded = !!o.connectome;
   if (!connectome) {
-    const f = path.join(ROOT, 'cache', 'working', 'connectome.json');
+    const f = path.join(o.cacheDir || path.join(ROOT, 'cache'), 'working', 'connectome.json');
     loaded = fs.existsSync(f);
     connectome = loaded ? JSON.parse(fs.readFileSync(f, 'utf8')) : { nodes: [], edges: [] };
   }
   const rules = o.rules || loadRulesDir(path.join(ROOT, 'rules', 'reviewed')).concat(demo ? loadRulesDir(path.join(ROOT, 'rules', 'demo')) : []);
-  return { demo, connectome, loaded, rules, now: o.now || (() => new Date()) };
+  let packageStatus = o.packageStatus;
+  if (!packageStatus && !o.connectome) {
+    const m = path.join(o.cacheDir || path.join(ROOT, 'cache'), 'working', 'meta.json');
+    packageStatus = fs.existsSync(m) ? (JSON.parse(fs.readFileSync(m, 'utf8')).packageStatus || undefined) : undefined;
+  }
+  return { demo, connectome, loaded, rules, packageStatus, now: o.now || (() => new Date()) };
 }
 
 function createServer(options) {
@@ -50,6 +60,7 @@ function createServer(options) {
   const { evaluate } = require('../signals/engine');
   const { explain } = require('../signals/explain');
   const R = require('../signals/rule-schema');
+  const graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus });
   return http.createServer((req, res) => {
     const send = (code, type, body) => { res.writeHead(code, Object.assign({ 'Content-Type': type }, HEAD)); res.end(req.method === 'HEAD' ? undefined : body); };
     const fail = (code, status) => send(status, TYPES['.json'], JSON.stringify({ error: code, message: MESSAGES[code] }));
@@ -75,6 +86,22 @@ function createServer(options) {
       return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'read-only');
+    if (u.pathname === '/connectome' || u.pathname.startsWith('/concept/')) {
+      const rs = u.searchParams.get('reviewState') || 'reviewed';
+      if (rs !== 'reviewed' && rs !== 'all') return fail('bad-review-state', 400);
+      const json = (code, o) => send(code, TYPES['.json'], JSON.stringify(o));
+      if (!cfg.loaded) return fail('not-built', 404);
+      if (u.pathname === '/connectome') return json(200, { format: 'vcc-fhir/connectome-response/1', reviewState: rs, connectome: cfg.connectome, packageStatus: cfg.packageStatus || null, readOnly: true, notice: R.NOTICE });
+      let seg; try { seg = u.pathname.split('/').slice(2).map(decodeURIComponent); } catch (e) { return send(400, 'text/plain', 'bad request'); }
+      if (seg.length !== 2 || !seg[1]) return fail('not-found', 404);
+      const system = SYSTEM_ALIASES[seg[0].toLowerCase()] || (Object.values(SYSTEM_ALIASES).includes(seg[0]) ? seg[0] : null);
+      if (!system) return fail('bad-system', 400);
+      const id = `${system}|${seg[1]}`;
+      const node = graph.nodes({ reviewState: 'all' }).items.find(n => n.id === id && n.kind === 'concept');
+      if (!node) return fail('not-found', 404);
+      return json(200, { format: 'vcc-fhir/concept-response/1', reviewState: rs, node, packages: graph.packagesForConcept(id, { reviewState: rs }),
+        neighbours: graph.neighbours(id, { reviewState: rs }), readOnly: true, notice: R.NOTICE });
+    }
     let p; try { p = decodeURIComponent(u.pathname); } catch (e) { return send(400, 'text/plain', 'bad request'); }
     if (p === '/health') return send(200, TYPES['.json'], JSON.stringify({ ok: true, name: 'vcc-fhir', version: require('../../package.json').version, prototype: true }));
     if (p === '/') p = '/index.html';
@@ -134,8 +161,36 @@ module.exports.selftest = async function selftest() {
     for (const m of ['PUT', 'DELETE', 'PATCH']) assert.strictEqual((await fetch(base + '/signals', { method: m, body: '{}' })).status, 405, m);
     assert.strictEqual((await fetch(base + '/signals')).status, 404);
     assert.strictEqual((await post('/connectome', {})).status, 405);
+
+    // ---- S6.11b: GET /connectome and GET /concept, and a smoke test of every route ----
+    const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'examples', 'connectome-draft.json'), 'utf8'));
+    const withGraph = createServer({ connectome: example, rules: [], demo: false });
+    const nothing = createServer({ rules: [], demo: false, cacheDir: path.join(require('os').tmpdir(), 'vcc-no-such-cache-' + process.pid) });
+    for (const x of [withGraph, nothing]) await new Promise(r => x.listen(0, '127.0.0.1', r));
+    const g = `http://127.0.0.1:${withGraph.address().port}`, n0 = `http://127.0.0.1:${nothing.address().port}`;
+    try {
+      const get = async (b, u) => { const r = await fetch(b + u); return [r.status, await r.json().catch(() => null)]; };
+      let [st, body] = await get(g, '/connectome');
+      assert.deepStrictEqual([st, body.format, body.reviewState, body.connectome.nodes.length, body.readOnly], [200, 'vcc-fhir/connectome-response/1', 'reviewed', 3, true]);
+      [st, body] = await get(n0, '/connectome'); assert.deepStrictEqual([st, body.error], [404, 'not-built']);
+      [st, body] = await get(n0, '/concept/loinc/4548-4'); assert.deepStrictEqual([st, body.error], [404, 'not-built']);
+      const all = (await get(g, '/concept/loinc/4548-4?reviewState=all'))[1], rev = (await get(g, '/concept/loinc/4548-4'))[1];
+      assert.deepStrictEqual([all.node.id, all.node.display, all.packages.items.map(x => x.id)], ['http://loinc.org|4548-4', 'Hemoglobin A1c', ['package|disease-module|dm2']]);
+      assert.ok(all.neighbours.items.length >= rev.neighbours.items.length && rev.neighbours.hiddenCount + rev.neighbours.items.length === all.neighbours.items.length, 'reviewed view hides, and says how many');
+      assert.ok(!rev.neighbours.items.some(x => x.edge.class === 'proposed'), 'a proposed edge is not shown in the reviewed view');
+      assert.ok(all.neighbours.items.some(x => x.edge.class === 'proposed'));
+      const enc = (await get(g, '/concept/' + encodeURIComponent('http://loinc.org') + '/4548-4?reviewState=all'))[1];
+      assert.strictEqual(enc.node.id, all.node.id, 'the encoded system address works');
+      assert.deepStrictEqual([(await get(g, '/concept/loinc/00000-0'))[0], (await get(g, '/concept/loinc'))[0], (await get(g, '/concept/nope/1'))[1].error, (await get(g, '/connectome?reviewState=x'))[1].error],
+        [404, 404, 'bad-system', 'bad-review-state']);
+      // smoke: every route answers, and nothing can write
+      const routes = ['/health', '/', '/connectome', '/concept/loinc/4548-4', '/signals', '/context'];
+      for (const r of routes) for (const m of ['PUT', 'DELETE', 'PATCH']) { const st2 = (await fetch(g + r, { method: m, body: '{}' })).status; assert.ok(st2 === 405 || st2 === 404, m + ' ' + r + ' -> ' + st2); }
+      for (const r of ['/health', '/connectome', '/concept/loinc/4548-4']) assert.strictEqual((await fetch(g + r, { method: 'POST', body: '{}' })).status, 405, 'POST ' + r);
+      for (const nme of names) assert.strictEqual((await fetch(g + '/signals?asOf=2026-12-10', { method: 'POST', body: JSON.stringify(fx(nme)) })).status, 200, nme);
+    } finally { withGraph.close(); nothing.close(); }
   } finally { srv.close(); }
-  console.log('app.js selftest: ok (health, ui, 404, path traversal refused, read-only; POST /context and /signals on 7 fixtures equal the golden files, refusals, no echo)');
+  console.log('app.js selftest: ok (health, ui, 404, path traversal refused, read-only; POST /context and /signals on 7 fixtures equal the golden files, refusals, no echo; GET /connectome and /concept, not-built, review state, no write route)');
 };
 if (require.main === module) {
   if (process.argv.includes('--selftest')) module.exports.selftest().catch(e => { console.error(e); process.exit(1); });

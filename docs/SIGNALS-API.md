@@ -26,3 +26,6 @@ A signal from a draft rule (demo mode only) says `ruleStatus: "draft"` and its e
 
 ## Rules the server reads
 `rules/reviewed/*.rule.json` (none yet) and, only in demo mode, `rules/demo/*.rule.json`. A rule file that fails `validateRule` stops the server from starting.
+
+## Reading the graph (S6.11b)
+`GET /connectome[?reviewState=reviewed|all]` returns `{ connectome, packageStatus }` for the built working connectome (`npm run update`), or `404 not-built`. `GET /concept/:system/:code[?reviewState=]` (`:system` is `loinc`, `snomed`, `rxnorm`, `icd10` or the URL-encoded system address) returns the concept node, the packages that name it and its neighbours. `reviewState` defaults to `reviewed`: results from unreviewed edges are left out and counted in `hiddenCount`; `all` shows everything with each item's review state. Unknown concept: `404 not-found`; unknown system: `400 bad-system`.

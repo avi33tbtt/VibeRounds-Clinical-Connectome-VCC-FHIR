@@ -215,7 +215,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 - [x] **T-064 (S)** Safety tests: engine never mutates input; unknown concepts produce "insufficient context", not a guess; draft rules are labelled in output. *Done when:* tests pass.
 
 ### Phase 7: API + UI
-- [ ] **T-070 (M)** `src/server/` read-only HTTP API: `POST /context` (bundle → state), `POST /signals` (bundle → signals), `GET /connectome`, `GET /concept/:system/:code`, `GET /health`. No write routes (the single opt-in exception is the refresh action in T-075, V-015). *Done when:* smoke test with all fixtures.
+- [x] **T-070 (M)** `src/server/` read-only HTTP API: `POST /context` (bundle → state), `POST /signals` (bundle → signals), `GET /connectome`, `GET /concept/:system/:code`, `GET /health`. No write routes (the single opt-in exception is the refresh action in T-075, V-015). *Done when:* smoke test with all fixtures.
 - [~] **T-071 (M)** *Superseded by T-075 to T-079b (visual browsing, split into smaller tasks, 2026-12-07).* Original: Graph explorer with search, neighbours coloured by edge class, click edge → provenance panel. Kept for history; do not run.
 - [ ] **T-072 (M)** UI 2: **Signal viewer**: upload/paste a Bundle, see resolved state and signals with explanations and "why / what's missing". *Done when:* checklist passes with all fixtures.
 - [ ] **T-073 (M)** UI 3: **Builder/review** screen for proposed → reviewed edges. *Done when:* checklist passes.
