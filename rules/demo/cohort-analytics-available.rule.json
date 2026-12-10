@@ -1,0 +1,42 @@
+{
+  "format": "vcc-fhir/signal-rule/1",
+  "id": "cohort-analytics-available",
+  "version": 1,
+  "status": "draft",
+  "title": "Cohort analytics exist for a patient's active condition",
+  "appliesTo": {
+    "conditions": [
+      "http://snomed.info/sct|44054006",
+      "http://snomed.info/sct|38341003"
+    ],
+    "match": "any"
+  },
+  "when": {
+    "any": [
+      {
+        "op": "present",
+        "concept": "http://snomed.info/sct|44054006"
+      },
+      {
+        "op": "present",
+        "concept": "http://snomed.info/sct|38341003"
+      }
+    ]
+  },
+  "output": {
+    "category": "analytics",
+    "severity": "info",
+    "title": "Cohort analytics available",
+    "message": "Cohort analytics for the active condition are available for review in the cohort app.",
+    "links": [
+      "package|disease-module|dm2",
+      "package|disease-module|htn"
+    ]
+  },
+  "evidence": [],
+  "provenance": {
+    "origin": "human-authored",
+    "source": "vcc demo seed (S6.10b); unreviewed"
+  },
+  "createdBy": "vcc-demo-seed"
+}

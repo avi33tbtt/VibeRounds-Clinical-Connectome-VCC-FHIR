@@ -1,0 +1,42 @@
+{
+  "format": "vcc-fhir/signal-rule/1",
+  "id": "dm2-htn-pathway",
+  "version": 1,
+  "status": "draft",
+  "title": "Type 2 diabetes and hypertension are both active",
+  "appliesTo": {
+    "conditions": [
+      "http://snomed.info/sct|44054006",
+      "http://snomed.info/sct|38341003"
+    ],
+    "match": "all"
+  },
+  "when": {
+    "all": [
+      {
+        "op": "present",
+        "concept": "http://snomed.info/sct|44054006"
+      },
+      {
+        "op": "present",
+        "concept": "http://snomed.info/sct|38341003"
+      }
+    ]
+  },
+  "output": {
+    "category": "pathway",
+    "severity": "info",
+    "title": "Cardiometabolic pathway available",
+    "message": "Both type 2 diabetes and hypertension are active in the record. A combined cardiometabolic pathway is available for review.",
+    "links": [
+      "package|disease-module|dm2",
+      "package|disease-module|htn"
+    ]
+  },
+  "evidence": [],
+  "provenance": {
+    "origin": "human-authored",
+    "source": "vcc demo seed (S6.10b); unreviewed"
+  },
+  "createdBy": "vcc-demo-seed"
+}

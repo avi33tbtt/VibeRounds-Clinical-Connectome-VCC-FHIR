@@ -1,0 +1,64 @@
+{
+  "fixture": "pt-dm2-stale-a1c",
+  "asOf": "2026-12-10",
+  "demo": true,
+  "signals": [
+    {
+      "format": "vcc-fhir/signal/1",
+      "ruleId": "cohort-analytics-available",
+      "ruleVersion": 1,
+      "ruleStatus": "draft",
+      "category": "analytics",
+      "severity": "info",
+      "title": "Cohort analytics available",
+      "message": "Cohort analytics for the active condition are available for review in the cohort app.",
+      "matched": [
+        {
+          "concept": "http://snomed.info/sct|44054006",
+          "date": "2019-03-12"
+        }
+      ],
+      "missing": [
+        "http://snomed.info/sct|38341003"
+      ],
+      "links": [
+        "package|disease-module|dm2",
+        "package|disease-module|htn"
+      ],
+      "evidence": [],
+      "asOf": "2026-12-10",
+      "readOnly": true,
+      "notice": "Prototype. Synthetic data. Not for clinical use. Read-only information, not an order."
+    },
+    {
+      "format": "vcc-fhir/signal/1",
+      "ruleId": "dm2-hba1c-overdue",
+      "ruleVersion": 1,
+      "ruleStatus": "draft",
+      "category": "monitoring",
+      "severity": "info",
+      "title": "HbA1c result is more than 180 days old",
+      "message": "The latest HbA1c result in the record is more than 180 days old. A diabetes monitoring pathway is available for review.",
+      "matched": [
+        {
+          "concept": "http://snomed.info/sct|44054006",
+          "date": "2019-03-12"
+        },
+        {
+          "concept": "http://loinc.org|4548-4",
+          "date": "2024-08-20",
+          "value": 8.2,
+          "unit": "%"
+        }
+      ],
+      "missing": [],
+      "links": [
+        "package|disease-module|dm2"
+      ],
+      "evidence": [],
+      "asOf": "2026-12-10",
+      "readOnly": true,
+      "notice": "Prototype. Synthetic data. Not for clinical use. Read-only information, not an order."
+    }
+  ]
+}

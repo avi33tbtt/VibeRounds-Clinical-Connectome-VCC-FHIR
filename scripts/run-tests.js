@@ -8,6 +8,7 @@ const SELFTESTS = [
   'src/connectome/schema.js',
   'src/signals/rule-schema.js',
   'src/signals/engine.js',
+  'src/signals/demo-rules.js',
   'src/terminology/loinc.js',
   'src/terminology/pins.js',
   'src/terminology/snomed.js',

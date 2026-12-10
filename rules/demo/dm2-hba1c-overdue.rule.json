@@ -1,0 +1,42 @@
+{
+  "format": "vcc-fhir/signal-rule/1",
+  "id": "dm2-hba1c-overdue",
+  "version": 1,
+  "status": "draft",
+  "title": "HbA1c result is older than 180 days for a patient with type 2 diabetes",
+  "appliesTo": {
+    "conditions": [
+      "http://snomed.info/sct|44054006"
+    ],
+    "match": "any"
+  },
+  "when": {
+    "all": [
+      {
+        "op": "recency",
+        "concept": "http://loinc.org|4548-4",
+        "state": "older-than",
+        "days": 180
+      },
+      {
+        "op": "age",
+        "minYears": 18
+      }
+    ]
+  },
+  "output": {
+    "category": "monitoring",
+    "severity": "info",
+    "title": "HbA1c result is more than 180 days old",
+    "message": "The latest HbA1c result in the record is more than 180 days old. A diabetes monitoring pathway is available for review.",
+    "links": [
+      "package|disease-module|dm2"
+    ]
+  },
+  "evidence": [],
+  "provenance": {
+    "origin": "human-authored",
+    "source": "vcc demo seed (S6.10b); unreviewed"
+  },
+  "createdBy": "vcc-demo-seed"
+}

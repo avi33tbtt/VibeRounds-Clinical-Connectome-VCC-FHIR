@@ -1,0 +1,65 @@
+{
+  "fixture": "pt-dm2htn-c",
+  "asOf": "2026-12-10",
+  "demo": true,
+  "signals": [
+    {
+      "format": "vcc-fhir/signal/1",
+      "ruleId": "cohort-analytics-available",
+      "ruleVersion": 1,
+      "ruleStatus": "draft",
+      "category": "analytics",
+      "severity": "info",
+      "title": "Cohort analytics available",
+      "message": "Cohort analytics for the active condition are available for review in the cohort app.",
+      "matched": [
+        {
+          "concept": "http://snomed.info/sct|44054006",
+          "date": "2016-01-20"
+        },
+        {
+          "concept": "http://snomed.info/sct|38341003",
+          "date": "2014-09-15"
+        }
+      ],
+      "missing": [],
+      "links": [
+        "package|disease-module|dm2",
+        "package|disease-module|htn"
+      ],
+      "evidence": [],
+      "asOf": "2026-12-10",
+      "readOnly": true,
+      "notice": "Prototype. Synthetic data. Not for clinical use. Read-only information, not an order."
+    },
+    {
+      "format": "vcc-fhir/signal/1",
+      "ruleId": "dm2-htn-pathway",
+      "ruleVersion": 1,
+      "ruleStatus": "draft",
+      "category": "pathway",
+      "severity": "info",
+      "title": "Cardiometabolic pathway available",
+      "message": "Both type 2 diabetes and hypertension are active in the record. A combined cardiometabolic pathway is available for review.",
+      "matched": [
+        {
+          "concept": "http://snomed.info/sct|44054006",
+          "date": "2016-01-20"
+        },
+        {
+          "concept": "http://snomed.info/sct|38341003",
+          "date": "2014-09-15"
+        }
+      ],
+      "missing": [],
+      "links": [
+        "package|disease-module|dm2",
+        "package|disease-module|htn"
+      ],
+      "evidence": [],
+      "asOf": "2026-12-10",
+      "readOnly": true,
+      "notice": "Prototype. Synthetic data. Not for clinical use. Read-only information, not an order."
+    }
+  ]
+}
