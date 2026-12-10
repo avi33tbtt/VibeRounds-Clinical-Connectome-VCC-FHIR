@@ -34,10 +34,10 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### Root
 - `.gitattributes` (1 lines)
 - `.gitignore` (9 lines)
-- `package.json` (12 lines)
-- `ARCHITECTURE.md` (165 lines): VCC-FHIR architecture (Clinical Connectome)
+- `package.json` (13 lines)
+- `ARCHITECTURE.md` (166 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
-- `DECISIONS.md` (29 lines): Decisions
+- `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
 - `NOTICE.md` (15 lines): Notices
 - `PLAN.md` (299 lines): VCC-FHIR: VibeRounds Clinical Connectome (FHIR edition) — PLAN & TRACKER
@@ -92,11 +92,12 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `mappings/`
 - `.gitkeep` (0 lines)
 - `fhir-concept-map.json` (54 lines)
+- `review-state-map.json` (4 lines)
 
 ### `scripts/`
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
-- `run-tests.js` (41 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (42 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
 ### `src/connectome/`
@@ -105,6 +106,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `identity.js` (119 lines): VCC-FHIR concept identity (T-051). Pure, deterministic, read-only. No dependencies.
 - `matcher.js` (218 lines): Shared matcher, S6.14 (program/CONNECTOME_SLICES.md in the EMR repo, docs/SLICES.md). Pure, no dependencies, no clock, no network. By code, no LLM.
 - `queries.js` (158 lines): VCC-FHIR graph queries (T-053). Pure, deterministic, read-only. No dependencies.
+- `review-state.js` (71 lines): VCC-FHIR review state (T-055, V-014). Pure, deterministic, read-only. No dependencies.
 - `schema.js` (427 lines): VCC-FHIR contracts: concept, package node, edge, connectome (T-010). Pure, no dependencies.
 - `slice.js` (272 lines): Connectome slice contract, S6.13 (program/CONNECTOME_SLICES.md in the EMR repo, docs/SLICES.md here). Pure, no dependencies.
 - `structural-edges.js` (313 lines): VCC-FHIR structural edge generator (T-043). Pure, deterministic, read-only. No dependencies.
