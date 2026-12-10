@@ -15,6 +15,7 @@ const SELFTESTS = [
   'src/terminology/snomed.js',
   'src/terminology/snomed-rf2.js',
   'src/marketplace/reader.js',
+  'src/marketplace/encyclopedia.js',
   'src/marketplace/sync.js',
   'src/marketplace/diff.js',
   'src/marketplace/concepts.js',
