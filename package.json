@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/server/app.js",
     "test": "node scripts/run-tests.js",
-    "update": "node scripts/update-connectome.js"
+    "update": "node scripts/update-connectome.js",
+    "publish-connectome": "node scripts/publish-connectome.js"
   }
 }
