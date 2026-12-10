@@ -35,7 +35,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (9 lines)
 - `package.json` (14 lines)
-- `ARCHITECTURE.md` (168 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (169 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -97,7 +97,8 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `scripts/`
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
-- `run-tests.js` (43 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `publish-connectome.js` (112 lines): VCC-FHIR publisher (T-054): the working connectome (npm run update) -> an immutable release.
+- `run-tests.js` (44 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `update-connectome.js` (128 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
