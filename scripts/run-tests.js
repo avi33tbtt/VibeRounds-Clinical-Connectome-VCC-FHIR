@@ -24,6 +24,7 @@ const SELFTESTS = [
   'src/connectome/structural-edges.js',
   'src/connectome/terminology-edges.js',
   'src/connectome/slice.js',
+  'src/connectome/export-slices.js',
   'src/connectome/identity.js',
   'src/connectome/builder.js',
   'src/connectome/review-state.js',
