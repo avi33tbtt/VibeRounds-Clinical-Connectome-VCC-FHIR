@@ -1,11 +1,13 @@
 'use strict';
 // VCC-FHIR signal engine (T-061, S6.09d). Pure, deterministic, read-only. No clock, no network, no dependencies.
-//   evaluate(context, rules)  ->  { signals, skipped }
+//   evaluate(context, rules, { demo })  ->  { signals, skipped, demo }
 //     context  the output of resolveContext (src/context/resolver.js), which carries asOf
 //     rules    array of signal-rule/1
+//     demo     default false (V-013). When true, rules with status "draft" also run; their signals keep ruleStatus "draft", which is the label.
+//              proposed and retired rules never run, in any mode.
 //     signals  signal/1 objects (validated), sorted by ruleId; each carries matched inputs, missing inputs, evidence, rule id and version
-//     skipped  [{ ruleId, reason }] for rules that did not run: "not-reviewed" (draft, proposed, retired or any other status), "invalid"
-// Only rules with status "reviewed" run. A draft or proposed rule never fires, whatever its content.
+//     skipped  [{ ruleId, reason }] for rules that did not run: "not-reviewed" (draft without demo mode, proposed, retired or any other status), "invalid"
+// Without demo mode only rules with status "reviewed" run. A proposed or retired rule never fires, whatever its content.
 // Conditions use three values: true, false, unknown (null). Unknown comes from data that cannot be judged (no birth date, a value with
 // a comparator such as "<5", a different unit, an undated result). all: any false -> false, else any unknown -> unknown; any: any true -> true,
 // else any unknown -> unknown; not: unknown stays unknown. A rule fires only on true, so doubt never produces a signal.
@@ -19,7 +21,8 @@ const DAY = 86400000;
 const byStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const day = d => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null);
 
-function evaluate(context, rules) {
+function evaluate(context, rules, opts) {
+  const demo = !!(opts && opts.demo);
   if (!context || typeof context.asOf !== 'string' || !Array.isArray(context.conditions)) throw new Error('a resolved context is required');
   const obs = new Map(context.observations.map(o => [o.concept, o]));
   const activeConditions = context.conditions.flatMap(c => c.concepts.map(id => ({ id, onset: c.onset })));
@@ -64,7 +67,7 @@ function evaluate(context, rules) {
   const signals = [], skipped = [];
   for (const rule of rules || []) {
     const id = rule && rule.id;
-    if (!rule || rule.status !== 'reviewed') { skipped.push({ ruleId: id || null, reason: 'not-reviewed' }); continue; }
+    if (!rule || !(rule.status === 'reviewed' || (demo && rule.status === 'draft'))) { skipped.push({ ruleId: id || null, reason: 'not-reviewed' }); continue; }
     if (!R.validateRule(rule).ok) { skipped.push({ ruleId: id, reason: 'invalid' }); continue; }
     const hits = rule.appliesTo.conditions.filter(cid => activeConditions.some(c => c.id === cid));
     if (rule.appliesTo.match === 'all' ? hits.length !== rule.appliesTo.conditions.length : hits.length === 0) continue;
@@ -92,7 +95,7 @@ function evaluate(context, rules) {
     signals.push(signal);
   }
   signals.sort((a, b) => byStr(a.ruleId, b.ruleId));
-  return { signals, skipped };
+  return { signals, skipped, demo };
 }
 
 module.exports = { evaluate };
@@ -134,6 +137,13 @@ module.exports.selftest = () => {
     const r = evaluate(withAge, [missingA1c('b', st)]);
     assert.deepStrictEqual([r.signals, r.skipped], [[], [{ ruleId: 'b', reason: 'not-reviewed' }]], st);
   }
+  // demo mode (V-013): off by default; on, a draft rule fires and its signal says draft; proposed and retired still never fire
+  const draftRule = missingA1c('dr', 'draft');
+  assert.deepStrictEqual([evaluate(withAge, [draftRule]).signals, evaluate(withAge, [draftRule], { demo: false }).demo], [[], false]);
+  const dm = evaluate(withAge, [draftRule, missingA1c('pr', 'proposed'), missingA1c('rt', 'retired'), missingA1c('rv', 'reviewed')], { demo: true });
+  assert.deepStrictEqual([dm.demo, dm.signals.map(x => [x.ruleId, x.ruleStatus])], [true, [['dr', 'draft'], ['rv', 'reviewed']]]);
+  assert.deepStrictEqual(dm.skipped.map(x => x.ruleId).sort(), ['pr', 'rt']);
+  assert.ok(dm.signals.every(x => R.validateSignal(x).ok));
   // an invalid "reviewed" rule is skipped, not run
   const bad = missingA1c('c', 'reviewed'); delete bad.reviewedBy;
   assert.deepStrictEqual(evaluate(withAge, [bad]).skipped, [{ ruleId: 'c', reason: 'invalid' }]);
@@ -159,6 +169,6 @@ module.exports.selftest = () => {
   assert.deepStrictEqual(ids(a), ['a-rule', 'z-rule']);
   assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
   assert.throws(() => evaluate({}, []), /resolved context/);
-  console.log('engine.js selftest: ok (reviewed fires, draft/proposed never, DM2 missing HbA1c, unknown does not fire, recency, value, order)');
+  console.log('engine.js selftest: ok (demo mode, reviewed fires, draft/proposed never, DM2 missing HbA1c, unknown does not fire, recency, value, order)');
 };
 if (require.main === module && process.argv.includes('--selftest')) module.exports.selftest();
