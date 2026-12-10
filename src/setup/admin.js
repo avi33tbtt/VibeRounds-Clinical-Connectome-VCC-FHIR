@@ -6,8 +6,8 @@
 //   loadAdmins(file)                          -> [{name, tokenSha256}]; a missing file gives []; a damaged one throws
 //   whoIs(authorizationHeader, admins)        -> the admin's name, or null (needs "Bearer <token>")
 //   applyChange(setup, body, who, at, {rules}) -> { ok:true, setup } | { ok:false, code }   (inputs unchanged)
-//        body: { action:'on'|'off', kind:'rule', id }  or  { action:'show', show:'reviewed'|'draft' }
-//        The version and checksum come from the installed rule, never from the body. Slices: 'slice-unavailable' until S6.19b lists them.
+//        body: { action:'on'|'off', kind:'rule'|'slice', id }  or  { action:'show', show:'reviewed'|'draft' }
+//        The version and checksum come from the installed rule, never from the body. A slice or rule not on offer gives 'unknown-item'.
 // Self-test:  node src/setup/admin.js --selftest
 
 const fs = require('fs');
@@ -34,7 +34,7 @@ function whoIs(header, admins) {
   return found;
 }
 
-function applyChange(setup, body, who, at, { rules = [] } = {}) {
+function applyChange(setup, body, who, at, { rules = [], slices = [] } = {}) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   const by = { by: who, at };
   if (b.action === 'show') {
@@ -42,12 +42,11 @@ function applyChange(setup, body, who, at, { rules = [] } = {}) {
     return { ok: true, setup: setShow(setup, b.show, by) };
   }
   if (b.action !== 'on' && b.action !== 'off') return { ok: false, code: 'bad-change' };
-  if (b.kind === 'slice') return { ok: false, code: 'slice-unavailable' };
-  if (b.kind !== 'rule' || typeof b.id !== 'string') return { ok: false, code: 'bad-change' };
-  if (b.action === 'off') return { ok: true, setup: switchOff(setup, { kind: 'rule', id: b.id }, by) };
-  const rule = rules.find(r => r.id === b.id);
-  if (!rule) return { ok: false, code: 'unknown-item' };
-  return { ok: true, setup: switchOn(setup, pinOf('rule', rule), by) };
+  if ((b.kind !== 'rule' && b.kind !== 'slice') || typeof b.id !== 'string') return { ok: false, code: 'bad-change' };
+  if (b.action === 'off') return { ok: true, setup: switchOff(setup, { kind: b.kind, id: b.id }, by) };
+  const item = (b.kind === 'rule' ? rules : slices).find(r => r.id === b.id);
+  if (!item || (b.kind === 'rule' && item.status !== 'reviewed' && item.status !== 'draft')) return { ok: false, code: 'unknown-item' };
+  return { ok: true, setup: switchOn(setup, pinOf(b.kind, item), by) };
 }
 
 module.exports = { loadAdmins, whoIs, applyChange, sha };
@@ -76,7 +75,10 @@ if (require.main === module && process.argv.includes('--selftest')) {
   assert.strictEqual(applyChange(s0, { action: 'show', show: 'draft' }, 'Dr A', at, {}).setup.show, 'draft');
   const code = b => applyChange(s0, b, 'Dr A', at, { rules }).code;
   assert.strictEqual(code({ action: 'on', kind: 'rule', id: 'nope' }), 'unknown-item');
-  assert.strictEqual(code({ action: 'on', kind: 'slice', id: 'x' }), 'slice-unavailable');
+  assert.strictEqual(code({ action: 'on', kind: 'slice', id: 'x' }), 'unknown-item');
+  { const sl = require('../setup/catalogue').readSlices(require('path').join(__dirname, '..', '..', 'fixtures', 'slices')).slices; const x = applyChange(s0, { action: 'on', kind: 'slice', id: sl[0].id }, 'Dr A', at, { slices: sl });
+    assert.ok(x.ok); assert.deepStrictEqual(x.setup.items[0], { ...pinOf('slice', sl[0]), by: 'Dr A', at }); assert.strictEqual(applyChange(x.setup, { action: 'off', kind: 'slice', id: sl[0].id }, 'Dr A', at, {}).setup.items.length, 0); }
+  assert.strictEqual(code({ action: 'on', kind: 'rule', id: rules[0].id, x: 1 }) , undefined);
   for (const b of [null, [], {}, { action: 'wipe' }, { action: 'show', show: 'all' }, { action: 'on', kind: 'form', id: 'x' }, { action: 'on', kind: 'rule' }]) assert.strictEqual(code(b), 'bad-change');
   console.log('setup admin selftest passed');
 }

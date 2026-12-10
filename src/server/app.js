@@ -11,7 +11,8 @@
 //   POST /signals runs only the rules the setup has switched on; the setup file is read on each request, and nothing is on by default.
 //   A damaged setup file gives setup-damaged 500: no signals rather than a guess.
 //   POST /setup/change (S6.19a, the only write route): admin only (Authorization: Bearer <token>, admins in VCC_ADMINS_FILE, see src/setup/admin.js).
-//        body { action:'on'|'off', kind:'rule', id } or { action:'show', show:'reviewed'|'draft' }; 401 not-admin, 400 bad-json/bad-change, 404 unknown-item, 422 slice-unavailable, 409 save-refused.
+//   GET /setup/catalogue (S6.19b): what could be switched on (installed rules and slices from cache/slices, or createServer slicesDir), grouped, draft or reviewed, with on and pinnedVersion.
+//        body { action:'on'|'off', kind:'rule'|'slice', id } or { action:'show', show:'reviewed'|'draft' }; 401 not-admin, 400 bad-json/bad-change, 404 unknown-item, 409 save-refused.
 //        The admin's name and the time go into the setup history; version and checksum come from the installed rule, not from the request.
 //   These two POST routes only compute an answer: the Bundle is not stored, not logged and never echoed back, also not in an error.
 //   Errors are fixed text with a code: bad-json 400, bad-as-of 400, too-large 413, not-a-bundle / many-patients 422.
@@ -32,7 +33,7 @@ const MESSAGES = { 'bad-json': 'The body is not valid JSON.', 'bad-as-of': 'asOf
   'not-a-bundle': 'Expected one FHIR Bundle.', 'many-patients': 'A Bundle must hold one patient only.', 'not-found': 'not found', 'read-only': 'read-only', 'not-built': 'No connectome has been built yet. Run: npm run update.',
   'bad-system': 'Unknown code system. Use loinc, snomed, rxnorm, icd10 or the encoded system address.', 'bad-review-state': 'reviewState must be reviewed or all.', 'setup-damaged': 'The setup of this installation cannot be read. No signals are given.',
   'not-admin': 'Only a signed-in admin may change the setup.', 'bad-change': 'The change is not understood. Use action on or off with kind rule and an id, or action show with reviewed or draft.',
-  'unknown-item': 'This installation does not have that item.', 'slice-unavailable': 'Slices cannot be switched here yet.', 'admins-damaged': 'The list of admins cannot be read. Nothing was changed.', 'save-refused': 'The setup was changed by someone else meanwhile. Read it again and retry.' };
+  'unknown-item': 'This installation does not have that item.', 'admins-damaged': 'The list of admins cannot be read. Nothing was changed.', 'save-refused': 'The setup was changed by someone else meanwhile. Read it again and retry.' };
 const SYSTEM_ALIASES = { loinc: 'http://loinc.org', snomed: 'http://snomed.info/sct', rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm', icd10: 'http://hl7.org/fhir/sid/icd-10' };
 
 function loadRulesDir(dir) {
@@ -60,6 +61,7 @@ function defaults(o) {
     packageStatus = fs.existsSync(m) ? (JSON.parse(fs.readFileSync(m, 'utf8')).packageStatus || undefined) : undefined;
   }
   return { demo, connectome, loaded, rules, packageStatus, now: o.now || (() => new Date()),
+    slicesDir: o.slicesDir || path.join(o.cacheDir || path.join(ROOT, 'cache'), 'slices'),
     adminsFile: o.adminsFile || process.env.VCC_ADMINS_FILE || path.join(ROOT, 'data', 'admins.json'),
     setupFile: o.setupFile || process.env.VCC_SETUP_FILE || path.join(ROOT, 'data', 'setup.json') };
 }
@@ -74,6 +76,7 @@ function createServer(options) {
   const { select } = require('../setup/select');
   const { saveSetup } = require('../setup/store');
   const { loadAdmins, whoIs, applyChange } = require('../setup/admin');
+  const { readSlices, buildCatalogue } = require('../setup/catalogue');
   const readSetup = () => { try { return loadSetup(cfg.setupFile); } catch (e) { return null; } };
   const graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus });
   return http.createServer((req, res) => {
@@ -115,8 +118,8 @@ function createServer(options) {
         let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return fail('bad-json', 400); }
         const cur = readSetup(); if (!cur) return fail('setup-damaged', 500);
         const at = cfg.now().toISOString().replace(/\.\d+Z$/, 'Z');
-        const r = applyChange(cur, body, who, at, { rules: cfg.rules });
-        if (!r.ok) return fail(r.code, r.code === 'unknown-item' ? 404 : r.code === 'slice-unavailable' ? 422 : 400);
+        const r = applyChange(cur, body, who, at, { rules: cfg.rules, slices: readSlices(cfg.slicesDir).slices });
+        if (!r.ok) return fail(r.code, r.code === 'unknown-item' ? 404 : 400);
         try { saveSetup(cfg.setupFile, r.setup); } catch (e) { return fail('save-refused', 409); }
         return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/setup-response/1', show: r.setup.show, demoMode: cfg.demo,
           items: r.setup.items.map(({ kind, id, version, checksum, at }) => ({ kind, id, version, checksum, at })), readOnly: false, notice: R.NOTICE }));
@@ -147,6 +150,12 @@ function createServer(options) {
       if (!s) return fail('setup-damaged', 500);
       return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/setup-response/1', show: s.show, demoMode: cfg.demo,
         items: s.items.map(({ kind, id, version, checksum, at }) => ({ kind, id, version, checksum, at })), readOnly: true, notice: R.NOTICE }));
+    }
+    if (p === '/setup/catalogue') {   // S6.19b: what could be switched on, read-only
+      const s = readSetup();
+      if (!s) return fail('setup-damaged', 500);
+      const { slices, skipped } = readSlices(cfg.slicesDir);
+      return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/setup-catalogue/1', show: s.show, demoMode: cfg.demo, ...buildCatalogue({ slices, rules: cfg.rules, setup: s }), skipped, readOnly: true, notice: R.NOTICE }));
     }
     if (p === '/') p = '/index.html';
     const full = path.resolve(UI, '.' + p);
@@ -234,7 +243,7 @@ module.exports.selftest = async function selftest() {
       const { sha } = require('../setup/admin');
       fs.writeFileSync(adminsFile, JSON.stringify([{ name: 'Dr A', tokenSha256: sha('secret-token-of-dr-a') }]));
       const noAdmins = createServer({ setupFile: file, adminsFile: path.join(tmp, 'no-such.json'), connectome: { nodes: [], edges: [] }, rules: demoRules, demo: true });
-      const s = createServer({ setupFile: file, adminsFile, connectome: { nodes: [], edges: [] }, rules: demoRules, demo: true, now: () => new Date('2026-12-10T06:00:00.123Z') });
+      const s = createServer({ setupFile: file, adminsFile, slicesDir: path.join(ROOT, 'fixtures', 'slices'), connectome: { nodes: [], edges: [] }, rules: demoRules, demo: true, now: () => new Date('2026-12-10T06:00:00.123Z') });
       await new Promise(r => s.listen(0, '127.0.0.1', r)); await new Promise(r => noAdmins.listen(0, '127.0.0.1', r));
       const b = `http://127.0.0.1:${s.address().port}`;
       const chg = (body, token, base) => fetch((base || b) + '/setup/change', { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {}, body: typeof body === 'string' ? body : JSON.stringify(body) });
@@ -254,7 +263,17 @@ module.exports.selftest = async function selftest() {
         assert.ok(!(await (await fetch(b + '/setup')).text()).includes('Dr A'), 'who changed it is still not served');
         const codes = [];
         for (const [body, tok] of [['{', 'secret-token-of-dr-a'], [{ action: 'wipe' }, 'secret-token-of-dr-a'], [{ action: 'on', kind: 'rule', id: 'nope' }, 'secret-token-of-dr-a'], [{ action: 'on', kind: 'slice', id: 'x' }, 'secret-token-of-dr-a']]) { const x = await chg(body, tok); codes.push([x.status, (await x.json()).error]); }
-        assert.deepStrictEqual(codes, [[400, 'bad-json'], [400, 'bad-change'], [404, 'unknown-item'], [422, 'slice-unavailable']]);
+        assert.deepStrictEqual(codes, [[400, 'bad-json'], [400, 'bad-change'], [404, 'unknown-item'], [404, 'unknown-item']]);
+        // S6.19b: the catalogue lists what is on offer, a slice can be switched on by id only, and both are live
+        const cat0 = await (await fetch(b + '/setup/catalogue')).json();
+        assert.deepStrictEqual([cat0.format, cat0.readOnly, cat0.items.filter(i => i.kind === 'slice').length, cat0.items.filter(i => i.on).map(i => i.id).join(), cat0.skipped], ['vcc-fhir/setup-catalogue/1', true, 8, 'dm2-hba1c-missing', []]);
+        r = await chg({ action: 'on', kind: 'slice', id: 'case-profile-dm2.slice', checksum: 'sha256:' + '0'.repeat(64) }, 'secret-token-of-dr-a'); const js = await r.json();
+        assert.deepStrictEqual([r.status, js.items.map(x => x.id).sort()], [200, ['case-profile-dm2.slice', 'dm2-hba1c-missing']]);
+        const cat1 = await (await fetch(b + '/setup/catalogue')).json();
+        assert.deepStrictEqual(cat1.items.filter(i => i.on).map(i => i.id).sort(), ['case-profile-dm2.slice', 'dm2-hba1c-missing']);
+        assert.strictEqual(js.items.find(i => i.id === 'case-profile-dm2.slice').checksum, cat1.items.find(i => i.id === 'case-profile-dm2.slice').checksum, 'pinned checksum is the slice\'s own, not the request\'s');
+        for (const m of ['POST', 'PUT', 'DELETE']) assert.strictEqual((await fetch(b + '/setup/catalogue', { method: m, body: '{}' })).status, 405, m);
+        await chg({ action: 'off', kind: 'slice', id: 'case-profile-dm2.slice' }, 'secret-token-of-dr-a');
         r = await chg({ action: 'off', kind: 'rule', id: 'dm2-hba1c-missing' }, 'secret-token-of-dr-a'); assert.deepStrictEqual((await r.json()).items, []);
         assert.deepStrictEqual((await ask()).signals, [], 'off means no signal');
         assert.strictEqual((await fetch(b + '/setup/change')).status, 404);   // GET gives nothing

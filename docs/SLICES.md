@@ -42,3 +42,6 @@ An app merges the slices of its installed packages only.
 
 ## Exporting (S6.15)
 `npm run update`, then `npm run export-slices -- --dir <Marketplace clone>`. One draft slice per connectome package that names a code an encyclopedia element is anchored on, written to `cache/slices/` with an `index.json`. Nothing is published (S7.11). `requirements` is empty until packages declare their data needs.
+
+## Setup catalogue (S6.19b)
+`GET /setup/catalogue` (read-only, `src/setup/catalogue.js`): what this installation could switch on: the installed rules (reviewed or draft; proposed and retired are listed under `notOffered`) and the slices in `cache/slices/` (or `slicesDir`), each with version, checksum, `status` (`reviewed` only when a slice has relations and all are reviewed; `released` does not mean reviewed), `group` (`pathway` for a pathway package, `disease` for any other slice, `rules`), `on`, and `pinnedVersion` when the pinned version is not the one offered. A damaged slice file is listed in `skipped` and never offered. `POST /setup/change` can now switch a slice on or off by id; the pin comes from the slice file.
