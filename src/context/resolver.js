@@ -8,7 +8,10 @@
 //     encounter     { lastDate, daysAgo } or null
 //     uncoded, ignoredFuture   counts
 //   nodes / node name connectome concept nodes with the same system|code; empty or null when the connectome has none.
-//   Missing expected data is not here yet (S6.09b). Self-test:  node src/context/resolver.js --selftest
+//   missingExpected  (S6.09b) for each active condition that has a connectome node: the disease-module packages whose structural edge
+//                names that concept with role "condition" expect their "lab" and "threshold" concepts (observations). Those with no observation
+//                at all (any date; staleness is not judged here) are listed: { concept, display, roles, forConditions, packages }.
+//                "monitoring" is not expected here: it is often a procedure, which this resolver does not read. Self-test:  node src/context/resolver.js --selftest
 
 const { extractBundle } = require('../fhir/extract');
 
@@ -57,11 +60,31 @@ function resolveContext(bundle, opts) {
     .map(i => day(i.end && day(i.end) <= asOf ? i.end : i.date)).filter(Boolean).sort().pop() || null;
   const order = (a, b) => byStr(JSON.stringify(a), JSON.stringify(b));
 
+  // S6.09b: expected observations, from structural edges "package -> concept" with the role in the note
+  const rolesOf = e => { const m = /role: ([^;]*)/.exec((e.context || {}).note || ''); return m ? m[1].split(',').map(r => r.trim()) : []; };
+  const uses = (connectome.edges || []).filter(e => e.class === 'structural' && e.type === 'uses' && known.has(e.to));
+  const activeNodes = new Set(conditions.flatMap(c => c.nodes));
+  const seen = new Set(latest.keys());
+  const expected = new Map();
+  for (const pkg of new Set(uses.filter(e => rolesOf(e).includes('condition') && activeNodes.has(e.to)).map(e => e.from))) {
+    const forConditions = uses.filter(e => e.from === pkg && rolesOf(e).includes('condition') && activeNodes.has(e.to)).map(e => e.to);
+    for (const e of uses.filter(x => x.from === pkg)) {
+      const roles = rolesOf(e).filter(r => r === 'lab' || r === 'threshold');
+      if (!roles.length || seen.has(e.to)) continue;
+      const m = expected.get(e.to) || { concept: e.to, display: label.get(e.to) || null, roles: new Set(), forConditions: new Set(), packages: new Set() };
+      roles.forEach(r => m.roles.add(r)); forConditions.forEach(c => m.forConditions.add(c)); m.packages.add(pkg);
+      expected.set(e.to, m);
+    }
+  }
+  const missingExpected = [...expected.values()].map(m => ({ concept: m.concept, display: m.display, roles: [...m.roles].sort(byStr),
+    forConditions: [...m.forConditions].sort(byStr), packages: [...m.packages].sort(byStr) })).sort((a, b) => byStr(a.concept, b.concept));
+
   return {
     format: FORMAT, asOf,
     conditions: conditions.sort(order), otherConditions: otherConditions.sort(order),
     observations: [...latest.values()].sort((a, b) => byStr(a.concept, b.concept)),
     medications: medications.sort(order),
+    missingExpected,
     encounter: lastDate ? { lastDate, daysAgo: Math.round((Date.parse(asOf) - Date.parse(lastDate)) / 86400000) } : null,
     uncoded: extracted.uncoded.length, ignoredFuture: extracted.items.length - items.length
   };
@@ -77,7 +100,13 @@ module.exports.selftest = () => {
   const sct = c => `http://snomed.info/sct|${c}`, loinc = c => `http://loinc.org|${c}`, rx = c => `http://www.nlm.nih.gov/research/umls/rxnorm|${c}`;
   const node = id => ({ id, kind: 'concept', display: id });
   const connectome = { nodes: [node(sct('44054006')), node(sct('38341003')), node(loinc('4548-4')), { id: rx('6809'), kind: 'concept', display: 'metformin' }],
-    edges: [{ to: rx('6809'), context: { note: 'role: drug-class' } }] };
+    edges: [{ to: rx('6809'), context: { note: 'role: drug-class' } },
+      { class: 'structural', type: 'uses', from: 'package|disease-module|dm2', to: sct('44054006'), context: { note: 'role: condition' } },
+      { class: 'structural', type: 'uses', from: 'package|disease-module|dm2', to: loinc('4548-4'), context: { note: 'role: lab, threshold' } },
+      { class: 'structural', type: 'uses', from: 'package|disease-module|htn', to: sct('38341003'), context: { note: 'role: condition' } },
+      { class: 'structural', type: 'uses', from: 'package|disease-module|htn', to: loinc('8480-6'), context: { note: 'role: lab' } },
+      { class: 'structural', type: 'uses', from: 'package|disease-module|htn', to: loinc('8462-4'), context: { note: 'role: monitoring' } }] };
+  connectome.nodes.push(node(loinc('8480-6')), node(loinc('8462-4')));
   const run = (name, asOf) => resolveContext(require(path.join(dir, name + '.json')), { connectome, asOf: asOf || '2026-12-10' });
   const a1c = s => s.observations.find(o => o.concept === loinc('4548-4'));
   for (const name of Object.keys(require(path.join(dir, 'index.json')).sha256)) assert.strictEqual(JSON.stringify(run(name)), JSON.stringify(run(name)), name);
@@ -94,6 +123,15 @@ module.exports.selftest = () => {
   assert.deepStrictEqual([fever.conditions[0].nodes, fever.observations[0].node, fever.medications[0].classes], [[], null, []], 'codes outside the connectome are kept, unmapped');
   const empty = run('pt-empty');
   assert.deepStrictEqual([empty.conditions, empty.observations, empty.medications, empty.encounter], [[], [], [], null]);
+  // S6.09b missing expected data
+  const miss = s => s.missingExpected.map(m => m.concept);
+  assert.deepStrictEqual(miss(run('pt-dm2-missing-a1c')), [loinc('4548-4')], 'DM2 without HbA1c reports it missing');
+  assert.deepStrictEqual(run('pt-dm2-missing-a1c').missingExpected[0].roles, ['lab', 'threshold']);
+  assert.deepStrictEqual(run('pt-dm2-missing-a1c').missingExpected[0].forConditions, [sct('44054006')]);
+  assert.deepStrictEqual(miss(dm2), [], 'DM2 with HbA1c: nothing missing');
+  assert.deepStrictEqual(miss(run('pt-dm2-stale-a1c')), [], 'a stale value is not missing (recency is not judged here)');
+  assert.deepStrictEqual(miss(run('pt-htn-b')), [], 'HTN with its blood pressure: nothing missing; monitoring is not expected');
+  assert.deepStrictEqual(miss(empty).concat(miss(fever)), [], 'no mapped active condition: nothing expected');
   const early = run('pt-dm2-a', '2026-03-01');
   assert.deepStrictEqual([a1c(early).date.slice(0, 10), early.ignoredFuture > 0], ['2026-02-17', true]);
   assert.throws(() => resolveContext({ resourceType: 'Bundle' }, { connectome }), /asOf/);
