@@ -141,6 +141,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `ccis.js` (311 lines): VCC-FHIR CCIS artefact scanner (T-041b). Pure, deterministic, read-only. No dependencies.
 - `concepts.js` (393 lines): VCC-FHIR Marketplace concept extractor (T-041). Pure, deterministic, read-only. No dependencies.
 - `diff.js` (132 lines): VCC-FHIR Marketplace diff (T-045). Pure, deterministic, no dependencies (Node >= 18).
+- `encyclopedia.js` (94 lines): VCC-FHIR encyclopedia reader (S6.15a). Read-only, no dependencies. Reads a local Marketplace clone's encyclopedia/ folder.
 - `package-nodes.js` (188 lines): VCC-FHIR package nodes (T-042). Pure, deterministic, read-only. No dependencies (git is used only by readCloneCommit).
 - `reader.js` (275 lines): VCC-FHIR Marketplace reader (T-040). Read-only. No dependencies (Node >= 18).
 - `sync.js` (232 lines): VCC-FHIR Marketplace sync, the "Update" engine (T-044). No dependencies (Node >= 18).
