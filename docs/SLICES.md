@@ -48,3 +48,6 @@ An app merges the slices of its installed packages only.
 
 ## Setup preview (S6.19c)
 `GET /setup/preview?kind=rule|slice&id=...` (read-only, `src/setup/preview.js`): plain sentences on what the item would show or suggest (`whatItDoes`), what data it needs (`dataNeeded`), and what it would do for each of the seven synthetic fixtures (`onFixtures`: `would-show`, `would-not-show`, `would-suggest`, `would-say-data-missing`, `would-not-match`). It runs in demo mode so a draft can be seen, and says draft wherever it rests on a draft. No patient can be sent: the route takes no body. Text is checked with `findOrderWording`; an order-like word makes the preview fail (500 `preview-failed`) rather than be shown.
+
+## Setup screen, part 1 (S6.19d)
+`ui/setup.html` (served at `/setup.html`): lists `GET /setup/catalogue` grouped, every item labelled draft or reviewed, with an on/off switch that posts to `/setup/change`. The admin token is typed into the page and kept in memory only (never stored, cleared from the field at once, lost on reload); without it the switches are disabled. Refusals are shown in words and the switch goes back. The preview, and the show reviewed or draft choice, are S6.19e. Browser check (not part of `npm test`): `python3 test/browser/setup-ui.check.py` (Playwright and Chromium needed).
