@@ -7,3 +7,5 @@ terminology/licensed/
 *.rf2
 Snapshot/
 cache/
+# installation setup (per installation, not source)
+data/

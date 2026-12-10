@@ -9,7 +9,8 @@ The EMR (or any caller) sends one patient's FHIR R4 Bundle and gets back the sig
 ## `POST /signals` response (`vcc-fhir/signals-response/1`)
 | Field | Meaning |
 |---|---|
-| `asOf`, `demo` | the date used; whether draft rules were allowed (server started with `VCC_DEMO=1`) |
+| `asOf`, `demo` | the date used; whether draft rules were allowed (server started with `VCC_DEMO=1` **and** the setup says `show: draft`) |
+| `setup` | `{ show, rulesOn, leftOut }`: what the installation's setup allowed. `leftOut` names rules that are on but did not run (`draft-hidden`, `version-changed`, `checksum-changed`, `not-available`, ...) |
 | `connectome` | `{ loaded }`: whether a built connectome was available (an empty graph is used when not) |
 | `signals` | array of `signal/1` (see `docs/schemas/signal.schema.json`): `ruleId`, `ruleVersion`, `ruleStatus`, `category`, `severity`, `title`, `message`, `matched`, `missing`, `links`, `evidence`, `asOf`, `readOnly`, `notice` |
 | `explanations` | `{ ruleId: plain-language text }` for each signal |
@@ -18,11 +19,16 @@ The EMR (or any caller) sends one patient's FHIR R4 Bundle and gets back the sig
 
 A signal from a draft rule (demo mode only) says `ruleStatus: "draft"` and its explanation starts "Draft rule, not reviewed". The caller must show that label. Without demo mode only `reviewed` rules run.
 
+**Only rules switched on in the setup run.** With no setup (the default) the answer has no signals.
+
+## `GET /setup` (`vcc-fhir/setup-response/1`, S6.18c)
+`{ show, demoMode, items: [{ kind, id, version, checksum, at }] }`, read-only. Who changed an item is kept in the file but not served (there is no sign-in yet). No route changes the setup (S6.19). The file is `data/setup.json` (or `VCC_SETUP_FILE`), read on each request. On a host with a temporary disk, point it at a persistent one.
+
 ## `POST /context` response (`vcc-fhir/context-response/1`)
 `{ asOf, connectome, context }` where `context` is `vcc-fhir/context/1` (active conditions, latest observations, medications and classes, `ageYears`, encounter recency, `missingExpected`). Meant for checking and for the explorer, not for display to patients.
 
 ## Refusals (fixed text, JSON `{ error, message }`)
-`bad-json` 400, `bad-as-of` 400, `too-large` 413, `not-a-bundle` 422, `many-patients` 422.
+`bad-json` 400, `bad-as-of` 400, `too-large` 413, `not-a-bundle` 422, `many-patients` 422, `setup-damaged` 500 (also for `GET /setup`).
 
 ## Rules the server reads
 `rules/reviewed/*.rule.json` (none yet) and, only in demo mode, `rules/demo/*.rule.json`. A rule file that fails `validateRule` stops the server from starting.

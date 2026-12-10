@@ -7,9 +7,12 @@
 //   GET /connectome[?reviewState=reviewed|all]  the built connectome (404 not-built when none is loaded)                (S6.11b)
 //   GET /concept/:system/:code[?reviewState=]   one concept node, the packages naming it, its neighbours; :system is loinc, snomed, rxnorm, icd10
 //                or the URL-encoded system address. reviewState default "reviewed": hidden results are counted in hiddenCount, not shown.
+//   GET /setup   the installation's setup, read-only (S6.18c): show and what is on. No names of who changed it, no history (there is no sign-in).
+//   POST /signals runs only the rules the setup has switched on; the setup file is read on each request, and nothing is on by default.
+//   A damaged setup file gives setup-damaged 500: no signals rather than a guess. There is no route that changes the setup (S6.19).
 //   These two POST routes only compute an answer: the Bundle is not stored, not logged and never echoed back, also not in an error.
 //   Errors are fixed text with a code: bad-json 400, bad-as-of 400, too-large 413, not-a-bundle / many-patients 422.
-//   createServer({ connectome, rules, demo, now, cacheDir, packageStatus }): connectome (default: <cacheDir>/working/connectome.json if present, else an empty graph; cacheDir default cache/),
+//   createServer({ connectome, rules, demo, now, cacheDir, packageStatus, setupFile }): setupFile (default: env VCC_SETUP_FILE, else data/setup.json), connectome (default: <cacheDir>/working/connectome.json if present, else an empty graph; cacheDir default cache/),
 //   rules (default: rules/reviewed/*.rule.json, plus rules/demo only when demo is true), demo (default: env VCC_DEMO=1), now (clock, default new Date()).
 // Listens on process.env.PORT (Render sets it), host 0.0.0.0.   Run: npm start
 // Self-test:  node src/server/app.js --selftest
@@ -24,7 +27,7 @@ const MAX_BODY = 2 * 1024 * 1024;
 const ROOT = path.join(__dirname, '..', '..');
 const MESSAGES = { 'bad-json': 'The body is not valid JSON.', 'bad-as-of': 'asOf must be a date as YYYY-MM-DD.', 'too-large': 'The body is larger than 2 MB.',
   'not-a-bundle': 'Expected one FHIR Bundle.', 'many-patients': 'A Bundle must hold one patient only.', 'not-found': 'not found', 'read-only': 'read-only', 'not-built': 'No connectome has been built yet. Run: npm run update.',
-  'bad-system': 'Unknown code system. Use loinc, snomed, rxnorm, icd10 or the encoded system address.', 'bad-review-state': 'reviewState must be reviewed or all.' };
+  'bad-system': 'Unknown code system. Use loinc, snomed, rxnorm, icd10 or the encoded system address.', 'bad-review-state': 'reviewState must be reviewed or all.', 'setup-damaged': 'The setup of this installation cannot be read. No signals are given.' };
 const SYSTEM_ALIASES = { loinc: 'http://loinc.org', snomed: 'http://snomed.info/sct', rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm', icd10: 'http://hl7.org/fhir/sid/icd-10' };
 
 function loadRulesDir(dir) {
@@ -51,7 +54,8 @@ function defaults(o) {
     const m = path.join(o.cacheDir || path.join(ROOT, 'cache'), 'working', 'meta.json');
     packageStatus = fs.existsSync(m) ? (JSON.parse(fs.readFileSync(m, 'utf8')).packageStatus || undefined) : undefined;
   }
-  return { demo, connectome, loaded, rules, packageStatus, now: o.now || (() => new Date()) };
+  return { demo, connectome, loaded, rules, packageStatus, now: o.now || (() => new Date()),
+    setupFile: o.setupFile || process.env.VCC_SETUP_FILE || path.join(ROOT, 'data', 'setup.json') };
 }
 
 function createServer(options) {
@@ -60,6 +64,9 @@ function createServer(options) {
   const { evaluate } = require('../signals/engine');
   const { explain } = require('../signals/explain');
   const R = require('../signals/rule-schema');
+  const { loadSetup } = require('../setup/store');
+  const { select } = require('../setup/select');
+  const readSetup = () => { try { return loadSetup(cfg.setupFile); } catch (e) { return null; } };
   const graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus });
   return http.createServer((req, res) => {
     const send = (code, type, body) => { res.writeHead(code, Object.assign({ 'Content-Type': type }, HEAD)); res.end(req.method === 'HEAD' ? undefined : body); };
@@ -77,10 +84,14 @@ function createServer(options) {
         let context; try { context = resolveContext(bundle, { connectome: cfg.connectome, asOf }); } catch (e) { return fail(e.code === 'many-patients' ? 'many-patients' : 'not-a-bundle', 422); }
         const connectome = { loaded: cfg.loaded };
         if (u.pathname === '/context') return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/context-response/1', asOf, connectome, context }));
-        const out = evaluate(context, cfg.rules, { demo: cfg.demo });
+        const setup = readSetup();
+        if (!setup) return fail('setup-damaged', 500);
+        const on = select(setup, { rules: cfg.rules }, { demo: cfg.demo });   // slices play no part in rule signals
+        const out = evaluate(context, on.rules, { demo: on.demo });
         const explanations = {};
         for (const sg of out.signals) explanations[sg.ruleId] = explain(sg);
         return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/signals-response/1', asOf, demo: out.demo, connectome,
+          setup: { show: setup.show, rulesOn: on.rules.map(x => x.id), leftOut: on.leftOut.filter(x => x.kind === 'rule') },
           signals: out.signals, explanations, insufficient: out.insufficient, readOnly: true, notice: R.NOTICE }));
       });
       return;
@@ -104,6 +115,12 @@ function createServer(options) {
     }
     let p; try { p = decodeURIComponent(u.pathname); } catch (e) { return send(400, 'text/plain', 'bad request'); }
     if (p === '/health') return send(200, TYPES['.json'], JSON.stringify({ ok: true, name: 'vcc-fhir', version: require('../../package.json').version, prototype: true }));
+    if (p === '/setup') {
+      const s = readSetup();
+      if (!s) return fail('setup-damaged', 500);
+      return send(200, TYPES['.json'], JSON.stringify({ format: 'vcc-fhir/setup-response/1', show: s.show, demoMode: cfg.demo,
+        items: s.items.map(({ kind, id, version, checksum, at }) => ({ kind, id, version, checksum, at })), readOnly: true, notice: R.NOTICE }));
+    }
     if (p === '/') p = '/index.html';
     const full = path.resolve(UI, '.' + p);
     if (p.includes('\0') || (full !== UI && !full.startsWith(UI + path.sep))) return send(404, 'text/plain', 'not found');
@@ -114,7 +131,18 @@ module.exports = { createServer };
 
 module.exports.selftest = async function selftest() {
   const assert = require('assert');
-  const srv = createServer({ connectome: { nodes: [], edges: [] }, rules: loadRulesDir(path.join(ROOT, 'rules', 'demo')), demo: true, now: () => new Date('2026-12-10T05:00:00Z') });
+  const { emptySetup, switchOn, setShow, saveSetup } = require('../setup/store');
+  const { pinOf } = require('../setup/select');
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vcc-app-'));
+  const admin = { by: 'admin-planted', at: '2026-12-10T04:00:00Z' };
+  const demoRules = loadRulesDir(path.join(ROOT, 'rules', 'demo'));
+  const setupWith = (name, rules) => {
+    const f = path.join(tmp, name + '.json');
+    saveSetup(f, rules.reduce((s, r) => switchOn(s, pinOf('rule', r), admin), setShow(emptySetup(), 'draft', admin)));
+    return f;
+  };
+  const allOn = setupWith('all', demoRules);
+  const srv = createServer({ setupFile: allOn, connectome: { nodes: [], edges: [] }, rules: loadRulesDir(path.join(ROOT, 'rules', 'demo')), demo: true, now: () => new Date('2026-12-10T05:00:00Z') });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${srv.address().port}`;
   try {
@@ -147,9 +175,32 @@ module.exports.selftest = async function selftest() {
     let late = await (await post('/signals', fx('pt-dm2-a'), '?asOf=2028-12-10')).json();
     assert.ok(late.signals.some(x => x.ruleId === 'dm2-hba1c-overdue'));
     // without demo mode a draft rule gives nothing
-    const plain = createServer({ connectome: { nodes: [], edges: [] }, rules: loadRulesDir(path.join(ROOT, 'rules', 'demo')), demo: false });
+    const plain = createServer({ setupFile: allOn, connectome: { nodes: [], edges: [] }, rules: loadRulesDir(path.join(ROOT, 'rules', 'demo')), demo: false });
     await new Promise(r => plain.listen(0, '127.0.0.1', r));
     try { const j = await (await fetch(`http://127.0.0.1:${plain.address().port}/signals?asOf=2026-12-10`, { method: 'POST', body: JSON.stringify(fx('pt-dm2-missing-a1c')) })).json(); assert.deepStrictEqual([j.demo, j.signals], [false, []]); } finally { plain.close(); }
+    // ---- S6.18c: the stored setup decides which rules run ----
+    {
+      const file = path.join(tmp, 'live.json');
+      const s = createServer({ setupFile: file, connectome: { nodes: [], edges: [] }, rules: demoRules, demo: true });
+      await new Promise(r => s.listen(0, '127.0.0.1', r));
+      const b = `http://127.0.0.1:${s.address().port}`;
+      const ask = async () => { const r = await fetch(b + '/signals?asOf=2026-12-10', { method: 'POST', body: JSON.stringify(fx('pt-dm2-missing-a1c')) }); return [r.status, await r.json()]; };
+      try {
+        let [st, j] = await ask();   // no setup file: nothing is on
+        assert.deepStrictEqual([st, j.signals, j.setup], [200, [], { show: 'reviewed', rulesOn: [], leftOut: [] }]);
+        fs.copyFileSync(setupWith('one', demoRules.filter(r => r.id === 'dm2-hba1c-missing')), file);   // picked up without a restart
+        [st, j] = await ask();
+        assert.deepStrictEqual([j.signals.map(x => x.ruleId), j.setup.rulesOn, j.demo], [['dm2-hba1c-missing'], ['dm2-hba1c-missing'], true]);
+        const t = await (await fetch(b + '/setup')).text(), g = JSON.parse(t);
+        assert.deepStrictEqual([g.format, g.show, g.items.map(x => x.id), g.readOnly], ['vcc-fhir/setup-response/1', 'draft', ['dm2-hba1c-missing'], true]);
+        assert.ok(!t.includes('admin-planted') && !('history' in g), 'who changed it is not served');
+        for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.strictEqual((await fetch(b + '/setup', { method: m, body: '{}' })).status, 405, m);
+        fs.writeFileSync(file, '{');
+        [st, j] = await ask();
+        assert.deepStrictEqual([st, j.error, j.signals], [500, 'setup-damaged', undefined]);
+        assert.strictEqual((await fetch(b + '/setup')).status, 500);
+      } finally { s.close(); }
+    }
     // refusals: fixed text, no echo of the body
     const secret = 'Zelda Planted-Name';
     const twoPatients = { resourceType: 'Bundle', type: 'collection', entry: [{ resource: { resourceType: 'Patient', id: 'a', name: [{ text: secret }] } }, { resource: { resourceType: 'Patient', id: 'b' } }] };
@@ -189,8 +240,8 @@ module.exports.selftest = async function selftest() {
       for (const r of ['/health', '/connectome', '/concept/loinc/4548-4']) assert.strictEqual((await fetch(g + r, { method: 'POST', body: '{}' })).status, 405, 'POST ' + r);
       for (const nme of names) assert.strictEqual((await fetch(g + '/signals?asOf=2026-12-10', { method: 'POST', body: JSON.stringify(fx(nme)) })).status, 200, nme);
     } finally { withGraph.close(); nothing.close(); }
-  } finally { srv.close(); }
-  console.log('app.js selftest: ok (health, ui, 404, path traversal refused, read-only; POST /context and /signals on 7 fixtures equal the golden files, refusals, no echo; GET /connectome and /concept, not-built, review state, no write route)');
+  } finally { srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  console.log('app.js selftest: ok (health, ui, 404, path traversal refused, read-only; POST /context and /signals on 7 fixtures equal the golden files, refusals, no echo; GET /connectome and /concept, not-built, review state, no write route; setup decides which rules run)');
 };
 if (require.main === module) {
   if (process.argv.includes('--selftest')) module.exports.selftest().catch(e => { console.error(e); process.exit(1); });

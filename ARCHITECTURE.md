@@ -34,9 +34,9 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### Root
 - `.gitattributes` (1 lines)
-- `.gitignore` (9 lines)
+- `.gitignore` (11 lines)
 - `package.json` (14 lines)
-- `ARCHITECTURE.md` (186 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (189 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -51,7 +51,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `FHIR-VERSIONS.md` (13 lines): FHIR versions
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
-- `SIGNALS-API.md` (31 lines): Signals API (EMR-2 contract, S6.11a)
+- `SIGNALS-API.md` (37 lines): Signals API (EMR-2 contract, S6.11a)
 - `SLICES.md` (41 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
@@ -147,9 +147,10 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (198 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Read-only: nothing is stored, no write routes. No dependencies.
+- `app.js` (249 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Read-only: nothing is stored, no write routes. No dependencies.
 
 ### `src/setup/`
+- `select.js` (105 lines): VCC-FHIR setup selection (S6.18b, D-09): what the matcher and the signal engine may read under the installation's setup. Pure, no clock.
 - `store.js` (195 lines): VCC-FHIR installation setup store (S6.18a, programme decision D-09). One record per installation. No dependencies, no clock.
 
 ### `src/signals/`
