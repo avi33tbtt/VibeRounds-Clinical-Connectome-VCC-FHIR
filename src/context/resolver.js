@@ -6,6 +6,7 @@
 //     observations  latest per concept: { concept, node, date, value, count }; an undated record is used only if none is dated
 //     medications   active ones: { concepts, nodes, classes, draftClasses }; a class is the Marketplace's drug-class label, only for codes it names;
 //                   draftClasses come from mappings/draft-drug-classes.json (unverified, S6.09c), only for codes with no Marketplace class
+//     ageYears      whole years at asOf from Patient.birthDate, or null when there is none or it is after asOf
 //     encounter     { lastDate, daysAgo } or null
 //     uncoded, ignoredFuture   counts
 //   nodes / node name connectome concept nodes with the same system|code; empty or null when the connectome has none.
@@ -62,6 +63,10 @@ function resolveContext(bundle, opts) {
   const lastDate = of('Encounter').filter(i => !['planned', 'arrived', 'triaged'].includes(i.status))
     .map(i => day(i.end && day(i.end) <= asOf ? i.end : i.date)).filter(Boolean).sort().pop() || null;
   const order = (a, b) => byStr(JSON.stringify(a), JSON.stringify(b));
+  const pat = ((bundle.entry || []).map(e => e && e.resource).find(r => r && r.resourceType === 'Patient')) || {};
+  const born = /^\d{4}-\d{2}-\d{2}/.test(pat.birthDate || '') ? pat.birthDate.slice(0, 10) : null;
+  let ageYears = null;
+  if (born && born <= asOf) { ageYears = +asOf.slice(0, 4) - +born.slice(0, 4); if (asOf.slice(5) < born.slice(5)) ageYears--; }
 
   // S6.09b: expected observations, from structural edges "package -> concept" with the role in the note
   const rolesOf = e => { const m = /role: ([^;]*)/.exec((e.context || {}).note || ''); return m ? m[1].split(',').map(r => r.trim()) : []; };
@@ -87,6 +92,7 @@ function resolveContext(bundle, opts) {
     conditions: conditions.sort(order), otherConditions: otherConditions.sort(order),
     observations: [...latest.values()].sort((a, b) => byStr(a.concept, b.concept)),
     medications: medications.sort(order),
+    ageYears,
     missingExpected,
     encounter: lastDate ? { lastDate, daysAgo: Math.round((Date.parse(asOf) - Date.parse(lastDate)) / 86400000) } : null,
     uncoded: extracted.uncoded.length, ignoredFuture: extracted.items.length - items.length
@@ -141,6 +147,10 @@ module.exports.selftest = () => {
   assert.deepStrictEqual(miss(run('pt-dm2-stale-a1c')), [], 'a stale value is not missing (recency is not judged here)');
   assert.deepStrictEqual(miss(run('pt-htn-b')), [], 'HTN with its blood pressure: nothing missing; monitoring is not expected');
   assert.deepStrictEqual(miss(empty).concat(miss(fever)), [], 'no mapped active condition: nothing expected');
+  assert.deepStrictEqual([dm2.ageYears, run('pt-dm2-a', '2026-03-20').ageYears, run('pt-dm2-a', '2026-03-21').ageYears, run('pt-empty').ageYears], [58, 57, 58, 58], 'age at asOf from birthDate');
+  const noPatient = { resourceType: 'Bundle', type: 'collection', entry: [] };
+  assert.strictEqual(resolveContext(noPatient, { connectome, asOf: '2026-12-10' }).ageYears, null, 'no Patient: age unknown');
+  assert.strictEqual(resolveContext({ ...noPatient, entry: [{ resource: { resourceType: 'Patient', id: 'p', birthDate: '2030-01-01' } }] }, { connectome, asOf: '2026-12-10' }).ageYears, null, 'born after asOf: unknown');
   const early = run('pt-dm2-a', '2026-03-01');
   assert.deepStrictEqual([a1c(early).date.slice(0, 10), early.ignoredFuture > 0], ['2026-02-17', true]);
   assert.throws(() => resolveContext({ resourceType: 'Bundle' }, { connectome }), /asOf/);
