@@ -30,6 +30,7 @@ const SELFTESTS = [
   'src/connectome/review-state.js',
   'src/connectome/queries.js',
   'scripts/update-connectome.js',
+  'scripts/export-slices.js',
   'scripts/publish-connectome.js',
   'src/connectome/matcher.js',
   'src/server/app.js',

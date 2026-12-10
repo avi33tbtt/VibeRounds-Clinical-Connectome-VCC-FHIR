@@ -39,3 +39,6 @@ An app merges the slices of its installed packages only.
 
 ### Cohort module slices (S3.09a)
 `fixtures/slices/cohort-module-{dm2,htn,dm2-htn}.slice.json`: one `analytics-spec` per installed Cohort disease module (`cohort.module.<key>`, package type `disease-module`) that `requires` the same elements as the Case profile of that key. Draft, synthetic, codes `demo-1` unchecked (S0.10). The Cohort `ckd` module has no slice: the encyclopedia has no CKD element yet, so a CKD patient matches no module until one is added in the Marketplace. The Cohort app copies these files with provenance.
+
+## Exporting (S6.15)
+`npm run update`, then `npm run export-slices -- --dir <Marketplace clone>`. One draft slice per connectome package that names a code an encyclopedia element is anchored on, written to `cache/slices/` with an `index.json`. Nothing is published (S7.11). `requirements` is empty until packages declare their data needs.
