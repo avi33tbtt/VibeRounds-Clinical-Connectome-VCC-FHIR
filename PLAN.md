@@ -212,7 +212,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 - [x] **T-061 (M)** `src/signals/engine.js`: deterministic evaluation of `reviewed` rules only; returns `signal/1` with matched inputs, missing inputs, evidence, rule version. *Done when:* selftest: reviewed rule fires, proposed rule never fires, missing-data signal fires on "DM2 missing HbA1c".
 - [x] **T-062 (S)** Seed demo rules (status `draft`, fired only in engine demo mode per V-013): HbA1c overdue (recency window), HbA1c missing, DM2+HTN → show cardiometabolic pathway link, cohort analytics available. *Done when:* each fixture produces the expected signal set (golden files).
 - [x] **T-063 (S)** Signal explanation text generator (plain language, no imperatives; "consider/available"). *Done when:* golden-file test, plus a check that no output contains order-like verbs.
-- [ ] **T-064 (S)** Safety tests: engine never mutates input; unknown concepts produce "insufficient context", not a guess; draft rules are labelled in output. *Done when:* tests pass.
+- [x] **T-064 (S)** Safety tests: engine never mutates input; unknown concepts produce "insufficient context", not a guess; draft rules are labelled in output. *Done when:* tests pass.
 
 ### Phase 7: API + UI
 - [ ] **T-070 (M)** `src/server/` read-only HTTP API: `POST /context` (bundle → state), `POST /signals` (bundle → signals), `GET /connectome`, `GET /concept/:system/:code`, `GET /health`. No write routes (the single opt-in exception is the refresh action in T-075, V-015). *Done when:* smoke test with all fixtures.

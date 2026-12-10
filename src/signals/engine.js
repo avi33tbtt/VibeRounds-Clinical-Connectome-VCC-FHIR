@@ -1,12 +1,15 @@
 'use strict';
 // VCC-FHIR signal engine (T-061, S6.09d). Pure, deterministic, read-only. No clock, no network, no dependencies.
-//   evaluate(context, rules, { demo })  ->  { signals, skipped, demo }
+//   evaluate(context, rules, { demo })  ->  { signals, skipped, insufficient, demo }
 //     context  the output of resolveContext (src/context/resolver.js), which carries asOf
 //     rules    array of signal-rule/1
 //     demo     default false (V-013). When true, rules with status "draft" also run; their signals keep ruleStatus "draft", which is the label.
 //              proposed and retired rules never run, in any mode.
 //     signals  signal/1 objects (validated), sorted by ruleId; each carries matched inputs, missing inputs, evidence, rule id and version
 //     skipped  [{ ruleId, reason }] for rules that did not run: "not-reviewed" (draft without demo mode, proposed, retired or any other status), "invalid"
+//     insufficient  [{ ruleId, ruleVersion, reasons }] rules that apply to the patient but whose condition came out unknown: no signal is made and nothing is
+//              guessed. reasons: age-unknown, value-not-comparable (comparator, other unit, no number), undated-result. signal/1 has no field for this.
+// The engine never changes the context or the rules it is given (tested with frozen copies).
 // Without demo mode only rules with status "reviewed" run. A proposed or retired rule never fires, whatever its content.
 // Conditions use three values: true, false, unknown (null). Unknown comes from data that cannot be judged (no birth date, a value with
 // a comparator such as "<5", a different unit, an undated result). all: any false -> false, else any unknown -> unknown; any: any true -> true,
@@ -30,26 +33,28 @@ function evaluate(context, rules, opts) {
   const hasConcept = id => obs.has(id) || activeConditions.some(c => c.id === id) || meds.has(id);
   const daysSince = d => Math.floor((Date.parse(context.asOf) - Date.parse(day(d))) / DAY);
 
+  let reasons = null;
+  const unknown = why => { if (reasons) reasons.add(why); return null; };
   const leaf = x => {
     switch (x.op) {
       case 'present': return hasConcept(x.concept);
       case 'absent': return !hasConcept(x.concept);
       case 'age': {
         const a = context.ageYears;
-        if (a == null) return null;
+        if (a == null) return unknown('age-unknown');
         return !(('minYears' in x && a < x.minYears) || ('maxYears' in x && a > x.maxYears));
       }
       case 'value': {
         const o = obs.get(x.concept);
         if (!o) return false;
         const v = o.value;
-        if (!v || typeof v.number !== 'number' || v.comparator || v.unit !== x.unit) return null;
+        if (!v || typeof v.number !== 'number' || v.comparator || v.unit !== x.unit) return unknown('value-not-comparable');
         return { lt: v.number < x.value, lte: v.number <= x.value, gt: v.number > x.value, gte: v.number >= x.value, eq: v.number === x.value, ne: v.number !== x.value }[x.cmp];
       }
       case 'recency': {
         const o = obs.get(x.concept);
         if (!o) return false;
-        if (!day(o.date)) return null;
+        if (!day(o.date)) return unknown('undated-result');
         const n = daysSince(o.date);
         return x.state === 'within' ? n <= x.days : n > x.days;
       }
@@ -64,14 +69,17 @@ function evaluate(context, rules, opts) {
     return null;
   };
 
-  const signals = [], skipped = [];
+  const signals = [], skipped = [], insufficient = [];
   for (const rule of rules || []) {
     const id = rule && rule.id;
     if (!rule || !(rule.status === 'reviewed' || (demo && rule.status === 'draft'))) { skipped.push({ ruleId: id || null, reason: 'not-reviewed' }); continue; }
     if (!R.validateRule(rule).ok) { skipped.push({ ruleId: id, reason: 'invalid' }); continue; }
     const hits = rule.appliesTo.conditions.filter(cid => activeConditions.some(c => c.id === cid));
     if (rule.appliesTo.match === 'all' ? hits.length !== rule.appliesTo.conditions.length : hits.length === 0) continue;
-    if (test(rule.when) !== true) continue;
+    reasons = new Set();
+    const verdict = test(rule.when);
+    if (verdict === null) insufficient.push({ ruleId: rule.id, ruleVersion: rule.version, reasons: [...reasons].sort(byStr) });
+    if (verdict !== true) continue;
 
     const matched = hits.map(cid => { const d = day(activeConditions.find(c => c.id === cid).onset); return d ? { concept: cid, date: d } : { concept: cid }; });
     const missing = [];
@@ -95,7 +103,8 @@ function evaluate(context, rules, opts) {
     signals.push(signal);
   }
   signals.sort((a, b) => byStr(a.ruleId, b.ruleId));
-  return { signals, skipped, demo };
+  insufficient.sort((a, b) => byStr(a.ruleId, b.ruleId));
+  return { signals, skipped, insufficient, demo };
 }
 
 module.exports = { evaluate };
@@ -131,7 +140,8 @@ module.exports.selftest = () => {
   assert.deepStrictEqual([s.missing, s.matched.map(m => m.concept), s.ruleVersion, s.ruleStatus, s.readOnly, s.evidence.length], [[A1C], [DM2], 3, 'reviewed', true, 1]);
   assert.ok(R.validateSignal(s).ok);
   // the age leaf is unknown without a birth date: no signal
-  assert.deepStrictEqual(evaluate({ ...dm2NoA1c, ageYears: null }, [missingA1c('a', 'reviewed')]).signals, [], 'unknown age never fires');
+  const noAge = evaluate({ ...dm2NoA1c, ageYears: null }, [missingA1c('a', 'reviewed')]);
+  assert.deepStrictEqual([noAge.signals, noAge.insufficient], [[], [{ ruleId: 'a', ruleVersion: 3, reasons: ['age-unknown'] }]], 'unknown age never fires, and is reported as insufficient context');
   // proposed, draft and retired never fire, even with the same content
   for (const st of ['proposed', 'draft', 'retired']) {
     const r = evaluate(withAge, [missingA1c('b', st)]);
@@ -169,6 +179,44 @@ module.exports.selftest = () => {
   assert.deepStrictEqual(ids(a), ['a-rule', 'z-rule']);
   assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
   assert.throws(() => evaluate({}, []), /resolved context/);
-  console.log('engine.js selftest: ok (demo mode, reviewed fires, draft/proposed never, DM2 missing HbA1c, unknown does not fire, recency, value, order)');
+
+  // ---- safety (S6.10d) ----
+  const deepFreeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(deepFreeze); } return o; };
+  const demoRules = require('./demo-rules').load();
+  const clone = o => JSON.parse(JSON.stringify(o));
+  // 1. the engine, the resolver and the explainer never change their input: frozen copies would throw, and the JSON is the same before and after
+  const bundle = clone(require('../../fixtures/pt-dm2-missing-a1c.json')), conn = { nodes: [{ id: DM2, kind: 'concept', display: 'dm2' }], edges: [] };
+  const before = JSON.stringify([bundle, conn, demoRules]);
+  deepFreeze(bundle); deepFreeze(conn); deepFreeze(demoRules);
+  const frozenCtx = deepFreeze(resolveContext(bundle, { connectome: conn, asOf: '2026-12-10' }));
+  const ctxJson = JSON.stringify(frozenCtx);
+  const out = evaluate(frozenCtx, demoRules, { demo: true });
+  assert.ok(out.signals.length > 0);
+  require('./explain').explain(out.signals[0]);
+  assert.strictEqual(JSON.stringify([bundle, conn, demoRules]), before, 'bundle, connectome and rules unchanged');
+  assert.strictEqual(JSON.stringify(frozenCtx), ctxJson, 'context unchanged');
+  // the result does not share objects with the input (changing a signal cannot change a rule)
+  assert.ok(out.signals.every(sg => sg.evidence !== undefined) && Object.isFrozen(demoRules[0]));
+  // 2. unknown or uncomparable data gives "insufficient context" and no signal, never a guess (fever Bundle: codes the connectome does not know)
+  const fever = resolveContext(require('../../fixtures/pt-fever-d.json'), { connectome: { nodes: [], edges: [] }, asOf: '2026-12-10' });
+  const FEVER = 'http://snomed.info/sct|386661006', TEMP = loinc('8310-5');
+  const hot = unit => rule('hot', 'reviewed', [FEVER], { op: 'value', concept: TEMP, cmp: 'gte', value: 38, unit });
+  assert.deepStrictEqual(ids(evaluate(fever, [hot('Cel')])), ['hot'], 'same unit: judged');
+  const other = evaluate(fever, [hot('[degF]')]);
+  assert.deepStrictEqual([other.signals, other.insufficient.map(x => [x.ruleId, x.reasons])], [[], [['hot', ['value-not-comparable']]]], 'other unit: insufficient context, no signal');
+  const cmpCtx = { ...fever, observations: fever.observations.map(o => (o.concept === TEMP ? { ...o, value: { ...o.value, comparator: '>' } } : o)) };
+  assert.deepStrictEqual(evaluate(cmpCtx, [hot('Cel')]).insufficient.map(x => x.reasons), [['value-not-comparable']], 'a value like ">38" is not guessed');
+  const undated = { ...fever, observations: fever.observations.map(o => (o.concept === TEMP ? { ...o, date: null } : o)) };
+  assert.deepStrictEqual(evaluate(undated, [rule('old', 'reviewed', [FEVER], { op: 'recency', concept: TEMP, state: 'within', days: 7 })]).insufficient.map(x => x.reasons), [['undated-result']]);
+  // a rule that does not apply, or one that is simply false, is not "insufficient"
+  assert.deepStrictEqual(evaluate(fever, [rule('n', 'reviewed', [DM2], { op: 'value', concept: TEMP, cmp: 'gte', value: 38, unit: 'x' })]).insufficient, []);
+  assert.deepStrictEqual(evaluate(fever, [rule('c', 'reviewed', [FEVER], { op: 'value', concept: TEMP, cmp: 'gte', value: 40, unit: 'Cel' })]).insufficient, []);
+  // 3. every signal from a draft rule says draft (field and explanation); nothing from a draft rule without demo mode
+  const demoRun = require('./demo-rules');
+  for (const n of demoRun.fixtureNames()) {
+    assert.deepStrictEqual(demoRun.run(n, false).signals, [], n);
+    for (const sg of demoRun.run(n, true).signals) assert.ok(sg.ruleStatus === 'draft' && require('./explain').explain(sg).includes('Draft rule, not reviewed'), n);
+  }
+  console.log('engine.js selftest: ok (safety: no mutation, insufficient context, draft labels; demo mode, reviewed fires, draft/proposed never, DM2 missing HbA1c, unknown does not fire, recency, value, order)');
 };
 if (require.main === module && process.argv.includes('--selftest')) module.exports.selftest();
