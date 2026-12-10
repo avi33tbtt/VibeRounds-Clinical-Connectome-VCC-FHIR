@@ -22,6 +22,7 @@ const SELFTESTS = [
   'src/connectome/slice.js',
   'src/connectome/identity.js',
   'src/connectome/builder.js',
+  'src/connectome/queries.js',
   'src/connectome/matcher.js',
   'src/server/app.js',
   'src/fhir/extract.js',
