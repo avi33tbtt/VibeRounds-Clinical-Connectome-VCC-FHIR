@@ -1,0 +1,4 @@
+{
+  "note": "Marketplace package status -> review state (V-014). A status not listed here, or no status, is draft.",
+  "map": { "reviewed": "reviewed", "draft": "draft", "demo": "draft", "starter": "draft" }
+}

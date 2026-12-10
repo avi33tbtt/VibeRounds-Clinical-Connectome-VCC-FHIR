@@ -1,6 +1,7 @@
 'use strict';
 // VCC-FHIR connectome builder (T-050). Pure, deterministic, read-only. No dependencies.
-//   buildConnectome(mp, { marketplaceCommit, loinc?, snomed?, id?, version? }) -> { connectome, checksum, stats, problems, identity }
+//   buildConnectome(mp, { marketplaceCommit, loinc?, snomed?, id?, version? }) -> { connectome, checksum, stats, problems, identity, packageStatus }
+//     packageStatus { packageId: Marketplace status|null } for review-state.js; not part of the connectome or checksum
 //     identity    identity.js report on the concepts the Marketplace names (duplicates, unresolved); not part of the connectome or checksum
 //     mp          a VERIFIED Marketplace from reader.js loadMarketplace() (or a snapshot folder read through it)
 //     loinc, snomed  terminology indexes (default: the demo subsets in terminology/, status "unverified")
@@ -73,6 +74,7 @@ function buildConnectome(mp, opts) {
     structural: se.edges.length, terminology: te.edges.length };
   problems.sort((a, b) => (a.where + a.message < b.where + b.message ? -1 : 1));
   return { format: FORMAT, connectome: v.ok ? connectome : null, checksum: v.ok ? checksumOf(connectome) : null, stats, problems,
+    packageStatus: Object.fromEntries(Object.entries(pn.meta).map(([id, m]) => [id, m.status])),
     identity: resolveIdentity(named, { loinc: idx.loinc, snomed: idx.snomed }) };
 }
 
