@@ -35,6 +35,7 @@ const SELFTESTS = [
   'src/fhir/fixtures-check.js',
   'src/fhir/concept-map.js',
   'src/context/resolver.js',
+  'src/setup/store.js',
   // e.g. 'src/connectome/schema.js',
 ];
 

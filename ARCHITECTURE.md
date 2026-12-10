@@ -12,6 +12,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 | `src/marketplace/` | read Marketplace packages (`reader.js`), concepts, package nodes, CCIS |
 | `src/terminology/` | LOINC and SNOMED CT demo indexes, version pins (RF2 loader: `snomed-rf2.js`) |
 | `src/signals/` | rule schema (engine is S6.09) |
+| `src/setup/` | which slices and rules this installation has switched on (S6.18) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
 | `src/server/app.js` | server (read-only API planned S6.11, explorer API S8.01) |
 | `ui/` | explorer UI (planned S8.02 to S8.07, Cytoscape vendored, no CDN) |
@@ -35,7 +36,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (9 lines)
 - `package.json` (14 lines)
-- `ARCHITECTURE.md` (169 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (171 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -50,6 +51,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `FHIR-VERSIONS.md` (13 lines): FHIR versions
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
+- `SIGNALS-API.md` (31 lines): Signals API (EMR-2 contract, S6.11a)
 - `SLICES.md` (41 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
@@ -79,6 +81,9 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `pt-fever-d.json` (228 lines)
 - `pt-htn-b.json` (288 lines)
 
+### `fixtures/golden/`
+- 14 `.json` files: `pt-dm2-a.explanations.json`, `pt-dm2-a.signals.json`, `pt-dm2-missing-a1c.explanations.json`, `pt-dm2-missing-a1c.signals.json`, `pt-dm2-stale-a1c.explanations.json`, `pt-dm2-stale-a1c.signals.json`, `pt-dm2htn-c.explanations.json`, `pt-dm2htn-c.signals.json`, `pt-empty.explanations.json`, `pt-empty.signals.json`, `pt-fever-d.explanations.json`, `pt-fever-d.signals.json`, `pt-htn-b.explanations.json`, `pt-htn-b.signals.json`
+
 ### `fixtures/slices/`
 - `case-profile-dm2-htn.slice.json` (153 lines)
 - `case-profile-dm2.slice.json` (89 lines)
@@ -91,14 +96,21 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `mappings/`
 - `.gitkeep` (0 lines)
-- `fhir-concept-map.json` (54 lines)
+- `draft-drug-classes.json` (12 lines)
+- `fhir-concept-map.json` (55 lines)
 - `review-state-map.json` (4 lines)
+
+### `rules/demo/`
+- `cohort-analytics-available.rule.json` (42 lines)
+- `dm2-hba1c-missing.rule.json` (40 lines)
+- `dm2-hba1c-overdue.rule.json` (42 lines)
+- `dm2-htn-pathway.rule.json` (42 lines)
 
 ### `scripts/`
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
 - `publish-connectome.js` (112 lines): VCC-FHIR publisher (T-054): the working connectome (npm run update) -> an immutable release.
-- `run-tests.js` (44 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (48 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `update-connectome.js` (128 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
@@ -116,6 +128,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `src/context/`
 - `.gitkeep` (0 lines)
+- `resolver.js` (159 lines): VCC-FHIR context resolver (T-060, part a). Pure, read-only, no clock, no network, no dependencies.
 
 ### `src/fhir/`
 - `.gitkeep` (0 lines)
@@ -134,10 +147,13 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (47 lines): VCC-FHIR minimal web server (deploy stub, V-022). Read-only: GET/HEAD only. No dependencies.
+- `app.js` (198 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Read-only: nothing is stored, no write routes. No dependencies.
 
 ### `src/signals/`
 - `.gitkeep` (0 lines)
+- `demo-rules.js` (61 lines): VCC-FHIR demo rules (T-062, S6.10b). Four DRAFT rules in rules/demo/*.rule.json, unreviewed, for the engine's demo mode only (V-013).
+- `engine.js` (222 lines): VCC-FHIR signal engine (T-061, S6.09d). Pure, deterministic, read-only. No clock, no network, no dependencies.
+- `explain.js` (92 lines): VCC-FHIR signal explanation text (T-063, S6.10c). Pure, deterministic, no dependencies.
 - `rule-schema.js` (371 lines): VCC-FHIR signal contracts (T-012): signal-rule/1 (what may fire) and signal/1 (what the engine returns). Pure, no dependencies.
 
 ### `src/terminology/`
@@ -148,7 +164,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `snomed.js` (204 lines): SNOMED CT index with IS-A queries (T-021, part a: the index and the demo subset; the RF2 loader is part b, snomed-rf2.js). Pure, no dependencies.
 
 ### `terminology/`
-- `loinc-demo.json` (309 lines)
+- `loinc-demo.json` (320 lines)
 - `snomed-demo.json` (170 lines)
 
 ### `ui/`
