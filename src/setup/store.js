@@ -9,7 +9,7 @@
 //   loadSetup(file)                                -> the stored setup; a missing file is an empty setup; a damaged one throws
 //   saveSetup(file, setup)                         -> writes atomically; refuses a record whose history does not extend the stored one
 // Every change appends to `history` (who and when), the audit trail. The inputs are never changed. Who may change the setup (admin only)
-// is enforced by whatever offers a change (S6.19); there is no write route yet.
+// is enforced by src/setup/admin.js and POST /setup/change (S6.19a).
 // Self-test:  node src/setup/store.js --selftest
 
 const fs = require('fs');

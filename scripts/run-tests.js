@@ -40,6 +40,7 @@ const SELFTESTS = [
   'src/context/resolver.js',
   'src/setup/store.js',
   'src/setup/select.js',
+  'src/setup/admin.js',
   // e.g. 'src/connectome/schema.js',
 ];
 
