@@ -145,7 +145,11 @@ module.exports.selftest = async function selftest() {
     [st, body] = await get(g, '/graph/neighbours?id=' + encodeURIComponent('http://loinc.org|4548-4') + '&reviewState=all'); assert.deepStrictEqual([st, body.items.length], [200, 2]);
     [st, body] = await get(g, '/graph/path?from=' + encodeURIComponent('package|disease-module|dm2') + '&to=' + encodeURIComponent('http://snomed.info/sct|44054006') + '&reviewState=all'); assert.deepStrictEqual([st, body.found], [200, true]);
     assert.deepStrictEqual([(await get(g, '/graph/search'))[0], (await get(g, '/graph/neighbours?id=nope'))[0], (await get(g, '/graph/nope'))[0]], [400, 404, 404]);
-    for (const u of ['/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b', '/graph/packages', '/graph/changes']) assert.deepStrictEqual([(await get(n0, u))[0], (await get(n0, u))[1].error], [404, 'not-built'], 'no build: ' + u);
+    for (const u of ['/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b', '/graph/packages', '/graph/changes', '/graph/nodes', '/graph/edges']) assert.deepStrictEqual([(await get(n0, u))[0], (await get(n0, u))[1].error], [404, 'not-built'], 'no build: ' + u);
+    // S8.02a: list routes for the tables
+    [st, body] = await get(g, '/graph/nodes?reviewState=all'); assert.deepStrictEqual([st, body.total], [200, 3]);
+    [st, body] = await get(g, '/graph/edges?reviewState=all'); assert.deepStrictEqual([st, body.total, body.items[0].from.label !== undefined], [200, 2, true]);
+    assert.deepStrictEqual([(await get(n0, '/graph/nodes'))[1].error, (await get(n0, '/graph/edges'))[1].error], ['not-built', 'not-built']);
     // S8.01b: packages and changes
     [st, body] = await get(g, '/graph/packages?reviewState=all'); assert.deepStrictEqual([st, body.total, body.items[0].id, body.items[0].type, body.items[0].conceptCount, body.items[0].reviewState], [200, 1, 'package|disease-module|dm2', 'disease-module', 1, body.items[0].reviewState]);
     [st, body] = await get(g, '/graph/packages?id=' + encodeURIComponent('package|disease-module|dm2') + '&reviewState=all'); assert.deepStrictEqual([st, body.concepts.map(x => x.id)], [200, ['http://loinc.org|4548-4']]);

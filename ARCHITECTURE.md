@@ -13,7 +13,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `src/terminology/` | LOINC and SNOMED CT demo indexes, version pins (RF2 loader: `snomed-rf2.js`) |
 | `src/signals/` | rule schema and signal engine (no HTTP route since S6.22a) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
-| `src/server/app.js`, `explorer.js` | read-only server: health, connectome, concept; explorer routes status, search, neighbours, path, packages, changes (S8.01a, b); opt-in POST /connectome/refresh with --allow-refresh (S8.01c) |
+| `src/server/app.js`, `explorer.js` | read-only server: health, connectome, concept; explorer routes status, search, nodes, edges, neighbours, path, packages, changes (S8.01a, b, S8.02a); opt-in POST /connectome/refresh with --allow-refresh (S8.01c) |
 | `ui/` | explorer UI (planned S8.02 to S8.07, Cytoscape vendored, no CDN) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
@@ -50,7 +50,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `FHIR-VERSIONS.md` (13 lines): FHIR versions
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
-- `SIGNALS-API.md` (26 lines): VCC API (browsing only)
+- `SIGNALS-API.md` (30 lines): VCC API (browsing only)
 - `SLICES.md` (45 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
@@ -153,8 +153,8 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (196 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
-- `explorer.js` (179 lines): VCC-FHIR explorer API, part a (S8.01a, T-075). Read-only, pure: no I/O, no dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
+- `app.js` (200 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
+- `explorer.js` (215 lines): VCC-FHIR explorer API, part a (S8.01a, T-075). Read-only, pure: no I/O, no dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
 
 ### `src/signals/`
 - `.gitkeep` (0 lines)

@@ -24,3 +24,7 @@ A path or a neighbour is a link in package metadata or terminology, **not** a cl
 - **Refused:** a caller that is not on this machine, or a foreign `Host` or `Origin` (`403 not-local`); a body that is not `Content-Type: application/json` (`415`); a second refresh while one runs (`409 busy`); any method but `POST` (`405`).
 - **Writes only under `cache/`** (snapshots, `working/connectome.json`, `meta.json`, `last-diff.json`); never released files. A failed refresh (checksum mismatch, a clone with local changes, a build that does not validate) answers `502 refresh-failed` and leaves the working connectome as it was.
 - **Answer:** `status` (`first`, `nothing-new` or `updated`), `checksum`, `previousChecksum`, `stats` and the package `summary`.
+
+### Part d (S8.02a): list routes for the browser tables
+- `GET /graph/nodes[?q=]`: like `/graph/search`, but `q` is optional (no `q` lists every node that passes `reviewState`, `nodeType` and `limit`). `/graph/search` still needs `q` (`bad-query`).
+- `GET /graph/edges[?q=]`: the relationships. Each item has `id`, `type`, `class`, `status`, `reviewState` and both ends (`from`, `to`: `id`, `label`, `type`). `q` matches the edge type or either end (id or label); `nodeType` matches either end; `edgeClass` and `edgeType` filter the edge. `total` is what is shown, `hiddenCount` the matches hidden by `reviewState=reviewed`, `byClass` and `byType` count the shown edges. Not a clinical relationship: read `class`.
