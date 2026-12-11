@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- S8.15a (T-090): full test run 38/38 with and without a Marketplace clone; encyclopedia reader now skips the other Marketplace types (analytics-spec and five more) instead of failing (fixed 2 selftests); README rewritten; docs/KNOWN-LIMITS.md added. Tag and first release (T-091) wait for the other repos and the owner's security decision.
+
 - T-043: src/connectome/structural-edges.js (package -> concept and package -> package structural edges, deterministic, 175 on the real Marketplace); registered in scripts/run-tests.js; CONTRACTS.md structural-edge mapping; DECISIONS V-023.
 
 - Deploy stub (V-022, outside the task order): src/server/app.js (/health + ui/), ui/index.html, `npm start`, docs/DEPLOY-RENDER.md. T-070 still open.

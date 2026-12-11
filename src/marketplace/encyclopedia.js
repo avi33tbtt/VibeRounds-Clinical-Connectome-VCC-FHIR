@@ -12,6 +12,8 @@ const crypto = require('crypto');
 
 const FORMAT = 'vibe-encyclopedia/1';
 const TYPES = { 'encyclopedia-element': 'elements', 'relation-set': 'relationSets' };
+// Other types the Marketplace index lists (it has a validator for each). Slices need only elements and relation sets, so these entries are skipped, not read.
+const OTHER_TYPES = new Set(['analytics-spec', 'cql-library', 'decision-support-package', 'form', 'terminology-reference', 'trajectory-definition']);
 const ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
 
@@ -33,6 +35,7 @@ function readEncyclopedia(dir) {
   const seen = new Set();
   for (const e of index.entries) {
     const where = e && typeof e.path === 'string' ? e.path : 'an index entry';
+    if (e && OTHER_TYPES.has(e.type)) continue;
     if (!e || !Object.hasOwn(TYPES, e.type)) fail('unknown-type', `${where}: unknown type`);
     if (!ID.test(e.id) || !VERSION.test(e.version) || e.path !== `encyclopedia/${e.type}/${e.id}/${e.version}.json`) fail('bad-entry', `${where}: id, version and path do not agree`);
     if (seen.has(e.path)) fail('bad-entry', `${where}: listed twice`);
@@ -76,6 +79,8 @@ if (require.main === module && process.argv.includes('--selftest')) {
     refused([{ ...entries[0], status: 'reviewed' }], 'bad-entry');
     refused([entries[0], entries[0]], 'bad-entry');
     refused([{ ...entries[0], type: 'other' }], 'unknown-type');
+    index([...entries, { id: 'dm.spec', type: 'analytics-spec', version: '0.1.0', status: 'draft', path: 'encyclopedia/analytics-spec/dm.spec/0.1.0.json', checksum: 'sha256:' + '0'.repeat(64) }]);
+    assert.strictEqual(readEncyclopedia(dir).elements.length, 2, 'a listed analytics-spec is skipped, not read');
     index(entries);
     fs.appendFileSync(path.join(dir, entries[0].path), ' ');
     assert.throws(() => readEncyclopedia(dir), e => e.code === 'checksum', 'an edited file is refused');
