@@ -235,7 +235,7 @@ Needs the working connectome from Phase 5 (see §7A for the shortest route). All
 - [ ] **T-080 (M)** FHIR client (read-only): fetch a patient's data from a FHIR base URL (SMART-style token placeholder, no secrets in repo); test against a public HAPI test server **or** a local fixture server. *Done when:* end-to-end: server → resolver → signals.
 - [ ] **T-081 (M)** CDS Hooks service wrapper (`/cds-services`, `patient-view` hook returning cards from signals; read-only). *Done when:* validates against the CDS Hooks response shape using a sample prefetch.
 - [ ] **T-082 (S)** `docs/EMR-INTEGRATION.md`: how a FHIR EMR (A/B/C) connects, FHIR-version and profile caveats, what is *not* supported.
-- [ ] **T-083 (M)** Proof of consumption: show both analytics apps can read the published connectome (adapter file + selftest in this repo; **no edits to the other repos**, only a documented patch proposal). *Done when:* adapter loads released connectome and returns package links for DM2/HTN.
+- [~] **T-083 (M)** Proof of consumption: show both analytics apps can read the published connectome (adapter file + selftest in this repo; **no edits to the other repos**, only a documented patch proposal). *Done when:* adapter loads released connectome and returns package links for DM2/HTN.
 - [~] **T-084 (S)** CCIS mapping stub: `mappings/ccis-vcc-map.json` linking native CCIS ids to FHIR concepts (versioned, explicit). *Done when:* validates; no change to CCIS repo.
 
 ### Phase 9: Release

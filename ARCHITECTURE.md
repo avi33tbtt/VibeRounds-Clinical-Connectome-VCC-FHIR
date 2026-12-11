@@ -36,7 +36,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (201 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (203 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (34 lines): Changes
 - `DECISIONS.md` (31 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -101,6 +101,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `mappings/`
 - `.gitkeep` (0 lines)
+- `ccis-vcc-map.json` (162 lines)
 - `draft-drug-classes.json` (12 lines)
 - `fhir-concept-map.json` (55 lines)
 - `review-state-map.json` (4 lines)
@@ -117,7 +118,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
 - `publish-connectome.js` (112 lines): VCC-FHIR publisher (T-054): the working connectome (npm run update) -> an immutable release.
-- `run-tests.js` (53 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (54 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `update-connectome.js` (130 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 - `vendor-npm.js` (43 lines): Vendors one npm package's browser bundle into vendor/<name>/ with provenance (S8.04a, V-028). No dependencies (Node >= 18, `tar` on the PATH).
@@ -148,6 +149,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `src/marketplace/`
 - `.gitkeep` (0 lines)
+- `ccis-map.js` (72 lines): VCC-FHIR CCIS mapping stub (T-084, S8.11e). Pure, read-only. No dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
 - `ccis.js` (311 lines): VCC-FHIR CCIS artefact scanner (T-041b). Pure, deterministic, read-only. No dependencies.
 - `concepts.js` (393 lines): VCC-FHIR Marketplace concept extractor (T-041). Pure, deterministic, read-only. No dependencies.
 - `diff.js` (132 lines): VCC-FHIR Marketplace diff (T-045). Pure, deterministic, no dependencies (Node >= 18).
