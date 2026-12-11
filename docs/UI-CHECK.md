@@ -96,3 +96,14 @@ Checked 2026-12-11 with Playwright on the real Market build, 1280 and 390 wide, 
 | 49 | Reviewed only | "8 pathways hidden because not reviewed", nothing listed | pass |
 | 50 | Click an item | opens in the Concept explorer | pass |
 | 51 | Width; script errors; external requests | no sideways scroll; none; none | pass |
+
+## S8.06c: Analytics explorer (`/graph.html?mode=analytics`)
+Checked 2026-12-11 with Playwright on the real Market build, 1280 and 390 wide, Cytoscape headless.
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 52 | `case-dm2-hba1c-control` | 1 concept, 2 pathways | pass |
+| 53 | `cohort-dm2-control` | 34 concepts, no pathway (said so), 1 other linked package | pass |
+| 54 | Reload with `?mode=analytics&id=` | same analytic shown | pass |
+| 55 | Reviewed only | "40 analytics hidden because not reviewed", nothing listed | pass |
+| 56 | Click an item | opens in the Concept explorer | pass |
+| 57 | Width; script errors; external requests | no sideways scroll; none; none | pass |

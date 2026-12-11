@@ -21,11 +21,12 @@ a{color:inherit}.mut{color:var(--mut)}
 <h1>Connectome graph</h1>
 <p><a href="/">Connectome browser</a> | <a href="/market.html">Marketplace value view</a></p>
 <div id="status" class="mut" aria-live="polite">Loading...</div>
-<div class="bar" role="group" aria-label="Browsing mode"><button id="m-global" aria-selected="false">Global</button><button id="m-concept" aria-selected="true">Concept explorer</button><button id="m-pathway" aria-selected="false">Pathway explorer</button></div>
+<div class="bar" role="group" aria-label="Browsing mode"><button id="m-global" aria-selected="false">Global</button><button id="m-concept" aria-selected="true">Concept explorer</button><button id="m-pathway" aria-selected="false">Pathway explorer</button><button id="m-analytics" aria-selected="false">Analytics explorer</button></div>
 <div class="bar" role="group" aria-label="Review toggle"><button id="rv-all" aria-selected="true">Show all</button><button id="rv-rev" aria-selected="false">Reviewed only</button>
   <button id="view" aria-pressed="false">List view</button><span id="hidden" class="mut" aria-live="polite"></span></div>
 <section id="global" aria-live="polite" aria-label="Global overview" hidden></section>
 <section id="pathway" aria-label="Pathway explorer" hidden><label>Pathway <select id="pw" style="font:inherit;max-width:100%"></select></label><div id="pwb" aria-live="polite"></div></section>
+<section id="analytics" aria-label="Analytics explorer" hidden><label>Analytic <select id="an" style="font:inherit;max-width:100%"></select></label><div id="anb" aria-live="polite"></div></section>
 <div id="explore">
 <form class="bar" id="sf" role="search"><input id="q" type="search" placeholder="Search a code or name, e.g. 4548-4" aria-label="Search"><button type="submit">Search</button>
   <button type="button" id="fit">Fit</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">-</button></form>
@@ -58,7 +59,8 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 const CLASSES = ['structural', 'terminology', 'proposed', 'reviewed-clinical'];
 let review = store.get('vcc.review') === 'reviewed' ? 'reviewed' : 'all', listView = false, startId = null, cap = Math.max(1, Number(new URLSearchParams(location.search).get('cap')) || 40);
 let mode = new URLSearchParams(location.search).get('mode'), run = 0, pwId = new URLSearchParams(location.search).get('id');
-if (mode !== 'global' && mode !== 'pathway') mode = 'concept';
+if (!['global', 'pathway', 'analytics'].includes(mode)) mode = 'concept';
+let anId = pwId;
 const GROUPS = [   // S8.06a: [heading, node types asked for, which of those nodes belong]
   ['Concepts', 'concept'], ['Pathways', 'pathway,ccis-pathway'],
   ['Case analytics', 'analytic,profile', n => n.type === 'profile' || String(n.key).startsWith('case-')],
@@ -156,10 +158,27 @@ async function pathway() {   // S8.06b: pathway -> concepts, monitoring, analyti
     if (p.conceptTotal > p.concepts.length) $('pwb').append(`Only ${p.concepts.length} of ${p.conceptTotal} concepts were sent.`);
   } catch (e) { if (mine === run) $('pwb').textContent = String(e.message || e); }
 }
+async function analytics() {   // S8.06c: analytic -> concepts and pathways it is linked with
+  const mine = ++run, stale = () => mine !== run || mode !== 'analytics'; $('hidden').textContent = '';
+  try {
+    const all = await get(`/graph/nodes?limit=200&nodeType=analytic,ccis-analytics-package&reviewState=${review}`); if (stale()) return;
+    $('an').replaceChildren(new Option(all.items.length ? 'Pick an analytic' : 'No analytic to show', ''), ...all.items.map(n => new Option(`${n.label} [${n.key}]`, n.id)));
+    if (all.hiddenCount) $('hidden').textContent = `${all.hiddenCount} analytics hidden because not reviewed`;
+    $('an').value = all.items.some(n => n.id === anId) ? anId : ''; $('anb').replaceChildren(); if (!$('an').value) return;
+    const q = `reviewState=${review}&limit=200&id=${encodeURIComponent(anId)}`;
+    const [p, nb] = await Promise.all([get('/graph/packages?' + q), get('/graph/neighbours?' + q)]); if (stale()) return;
+    const linked = nb.items.filter(x => x.node.kind === 'package'), isPw = n => /pathway$/.test(n.type);
+    const concepts = p.concepts.filter(c => c.node).map(c => ({ ...c.node, type: 'concept', via: c.direct ? 'direct' : 'through a linked package' }));
+    $('anb').replaceChildren(
+      ...section('Concepts', concepts, 'No concept is linked to this analytic in this build.'),
+      ...section('Pathways', linked.map(x => x.node).filter(isPw), 'No pathway is linked to this analytic.'),
+      ...section('Other linked packages', linked.map(x => x.node).filter(n => !isPw(n)), 'None.'));
+  } catch (e) { if (mine === run) $('anb').textContent = String(e.message || e); }
+}
 function setMode(m) {
-  mode = m; for (const k of ['global', 'concept', 'pathway']) $('m-' + k).setAttribute('aria-selected', String(k === m));
-  $('global').hidden = m !== 'global'; $('explore').hidden = m !== 'concept'; $('pathway').hidden = m !== 'pathway'; $('detail').hidden = true;
-  render(); if (m === 'global') overview(); if (m === 'pathway') pathway();
+  mode = m; for (const k of ['global', 'concept', 'pathway', 'analytics']) $('m-' + k).setAttribute('aria-selected', String(k === m));
+  $('global').hidden = m !== 'global'; $('explore').hidden = m !== 'concept'; $('pathway').hidden = m !== 'pathway'; $('analytics').hidden = m !== 'analytics'; $('detail').hidden = true;
+  render(); if (m === 'global') overview(); if (m === 'pathway') pathway(); if (m === 'analytics') analytics();
 }
 function open(n) { setMode('concept'); $('q').value = n.id; show(n); detail(n.id); expand(n.id); }
 async function expand(id) {
@@ -183,7 +202,7 @@ async function search(text) {
   } catch (e) { $('info').textContent = String(e.message || e); }
 }
 for (const c of CLASSES) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = true; i.onchange = () => { i.checked ? on.add(c) : on.delete(c); render(); }; l.append(i, ' ' + c + ' '); $('cls').append(l); }
-function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); if (mode === 'global') overview(); if (mode === 'pathway') pathway(); }
+function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); if (mode === 'global') overview(); if (mode === 'pathway') pathway(); if (mode === 'analytics') analytics(); }
 $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
 $('view').onclick = () => { listView = !listView; render(); };
 $('more').onclick = () => { cap += STEP; render(); };
@@ -193,6 +212,8 @@ setReview(review);
 setMode(mode);
 $('pw').onchange = () => { pwId = $('pw').value; history.replaceState(null, '', '?mode=pathway&id=' + encodeURIComponent(pwId)); pathway(); };
 $('m-pathway').onclick = () => { history.replaceState(null, '', '?mode=pathway'); setMode('pathway'); };
+$('an').onchange = () => { anId = $('an').value; history.replaceState(null, '', '?mode=analytics&id=' + encodeURIComponent(anId)); analytics(); };
+$('m-analytics').onclick = () => { history.replaceState(null, '', '?mode=analytics'); setMode('analytics'); };
 $('m-global').onclick = () => { history.replaceState(null, '', '?mode=global'); setMode('global'); }; $('m-concept').onclick = () => { history.replaceState(null, '', location.pathname); setMode('concept'); };
 $('sf').onsubmit = ev => { ev.preventDefault(); search($('q').value.trim()); };
 $('fit').onclick = () => cy.fit(undefined, 30);
