@@ -8,6 +8,8 @@
 //                or the URL-encoded system address. reviewState default "reviewed": hidden results are counted in hiddenCount, not shown.
 //   createServer({ connectome, cacheDir, packageStatus }): connectome (default: <cacheDir>/working/connectome.json if present, else an empty graph; cacheDir default cache/).
 // Listens on process.env.PORT (Render sets it), host 0.0.0.0.   Run: npm start
+// S8.01c (V-015): `--allow-refresh` [--marketplace-dir DIR] [--cache DIR] turns on POST /connectome/refresh (the only write: runs the Update, writes only under cache/) and listens on 127.0.0.1 only.
+//   Without the flag the route answers 404 refresh-disabled. Refused: not a loopback caller or Host/Origin (403 not-local), not application/json (415), one already running (409). A failed refresh leaves the working connectome as it was (502).
 // Self-test:  node src/server/app.js --selftest
 const http = require('http');
 const fs = require('fs');
@@ -44,12 +46,33 @@ function defaults(o) {
 }
 
 function createServer(options) {
-  const cfg = defaults(options || {});
-  const graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus });
+  const o = options || {};
+  let cfg, graph;
+  const load = () => { cfg = defaults(o); graph = require('../connectome/queries').createGraph(cfg.connectome, { packageStatus: cfg.packageStatus }); };
+  load();
+  // S8.01c (V-015): the one write. Off unless allowRefresh; loopback callers only; writes only under cacheDir (update-connectome.js); one at a time.
+  const cacheDir = o.cacheDir || path.join(ROOT, 'cache');
+  const refresher = o.refresh || (() => { const U = require('../../scripts/update-connectome'); return U.update({ kind: 'local', dir: path.resolve(o.marketplaceDir || path.join(ROOT, '..', 'Vibe-Rounds---Marketplace')), pull: false }, { cacheDir }); });
+  let busy = false;
+  const LOOP = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']), LOOPHOST = new Set(['127.0.0.1', 'localhost', '[::1]']);
+  const hostName = h => { try { return new URL('http://' + h).hostname; } catch (e) { return null; } };
   return http.createServer((req, res) => {
     const send = (code, type, body) => { res.writeHead(code, Object.assign({ 'Content-Type': type }, HEAD)); res.end(req.method === 'HEAD' ? undefined : body); };
     const fail = (code, status) => send(status, TYPES['.json'], JSON.stringify({ error: code, message: MESSAGES[code] }));
     let u; try { u = new URL(req.url, 'http://x'); } catch (e) { return send(400, 'text/plain', 'bad request'); }
+    if (u.pathname === '/connectome/refresh') {
+      const out = (code, o2) => send(code, TYPES['.json'], JSON.stringify(o2));
+      if (!o.allowRefresh) return out(404, { error: 'refresh-disabled', message: 'Refresh is off. Start the server with --allow-refresh to enable it.' });
+      if (req.method !== 'POST') return out(405, { error: 'post-only', message: 'Use POST.' });
+      const origin = req.headers.origin;
+      if (!LOOP.has(req.socket.remoteAddress) || !LOOPHOST.has(hostName(req.headers.host || '')) || (origin && hostName(origin.replace(/^[a-z]+:\/\//i, '')) !== hostName(req.headers.host || ''))) return out(403, { error: 'not-local', message: 'Refresh is only for this machine.' });
+      if (!/^application\/json(\s*;|$)/i.test(req.headers['content-type'] || '')) return out(415, { error: 'bad-content-type', message: 'Send Content-Type: application/json.' });
+      if (busy) return out(409, { error: 'busy', message: 'A refresh is already running.' });
+      busy = true;
+      req.resume();
+      return Promise.resolve().then(refresher).then(r => { load(); out(200, { format: 'vcc-fhir/refresh-response/1', status: r.status, checksum: r.checksum, previousChecksum: r.previousChecksum || null, stats: r.stats, summary: r.diff ? r.diff.summary : null, readOnly: false, notice: NOTICE }); },
+        e => out(502, { error: 'refresh-failed', message: String(e && e.message || e).slice(0, 300) + ' The working connectome was left as it was.' })).finally(() => { busy = false; });
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'read-only');
     if (EXPLORER.ROUTES.includes(u.pathname)) {   // S8.01a: explorer API (read-only)
       if (!cfg.loaded) return fail('not-built', 404);
@@ -129,12 +152,45 @@ module.exports.selftest = async function selftest() {
     assert.deepStrictEqual([(await get(g, '/graph/packages?id=' + encodeURIComponent('http://loinc.org|4548-4')))[1].error, (await get(g, '/graph/packages?id=nope'))[0]], ['not-a-package', 404]);
     [st, body] = await get(g, '/graph/changes'); assert.deepStrictEqual([st, body.available, body.items], [200, false, []], 'no diff: not an error');
     assert.deepStrictEqual([(await get(n0, '/graph/packages'))[1].error, (await get(n0, '/graph/changes'))[1].error], ['not-built', 'not-built']);
+    // S8.01c: refresh is off by default, and on only with the flag
+    for (const m of ['POST', 'GET']) { const x = await fetch(g + '/connectome/refresh', { method: m, headers: { 'Content-Type': 'application/json' }, body: m === 'POST' ? '{}' : undefined }); assert.deepStrictEqual([x.status, (await x.json()).error], [404, 'refresh-disabled'], m + ' without the flag'); }
+    const cache = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vcc-refresh-'));
+    const work = path.join(cache, 'working');
+    const write = (nodes) => { fs.mkdirSync(work, { recursive: true }); fs.writeFileSync(path.join(work, 'connectome.json'), JSON.stringify({ nodes, edges: [] })); };
+    const concept = n => ({ id: 'http://loinc.org|' + n, kind: 'concept', system: 'http://loinc.org', code: n, display: 'c' + n, version: 'demo-1', status: 'unverified' });
+    write([concept('1-1')]);
+    let calls = 0, mode = 'ok', release;
+    const refreshing = createServer({ cacheDir: cache, allowRefresh: true, refresh: async () => { calls++; if (mode === 'slow') await new Promise(r => { release = r; }); if (mode === 'fail') throw new Error('checksum mismatch'); write([concept('1-1'), concept('2-2')]); return { status: 'updated', checksum: 'c2', previousChecksum: 'c1', stats: { nodes: 2, edges: 0 }, diff: { summary: { added: 1, removed: 0, changed: 0, unchanged: 0 } } }; } });
+    await new Promise(r => refreshing.listen(0, '127.0.0.1', r));
+    const rf = `http://127.0.0.1:${refreshing.address().port}`;
+    const post = (h, b) => fetch(rf + '/connectome/refresh', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: b || '{}' });
+    try {
+      assert.strictEqual((await get(rf, '/connectome/status'))[1].nodes.total, 1);
+      assert.strictEqual((await fetch(rf + '/connectome/refresh')).status, 405, 'GET is not a refresh');
+      const raw = h => new Promise(r => { const q = require('http').request({ port: refreshing.address().port, host: '127.0.0.1', method: 'POST', path: '/connectome/refresh', headers: Object.assign({ 'Content-Type': 'application/json' }, h) }, x => { x.resume(); x.on('end', () => r(x.statusCode)); }); q.end('{}'); });   // fetch cannot set Host
+      assert.deepStrictEqual([await raw({ 'Content-Type': 'text/plain' }), await raw({ Origin: 'http://evil.example' }), await raw({ Host: 'evil.example' })], [415, 403, 403], 'wrong type, foreign origin and foreign host are refused');
+      assert.strictEqual(calls, 0, 'nothing ran for a refused call');
+      let x = await post({ Origin: rf }); body = await x.json();
+      assert.deepStrictEqual([x.status, body.status, body.checksum, body.summary.added, calls], [200, 'updated', 'c2', 1, 1]);
+      assert.strictEqual((await get(rf, '/connectome/status'))[1].nodes.total, 2, 'the server reads the new connectome without a restart');
+      mode = 'fail'; x = await post(); body = await x.json();
+      assert.deepStrictEqual([x.status, body.error], [502, 'refresh-failed']); assert.ok(body.message.includes('left as it was'));
+      assert.strictEqual((await get(rf, '/connectome/status'))[1].nodes.total, 2, 'a failed refresh changes nothing');
+      mode = 'slow'; const first = post(); await new Promise(r => setTimeout(r, 50));
+      assert.strictEqual((await post()).status, 409, 'one at a time'); release(); assert.strictEqual((await first).status, 200);
+      mode = 'ok'; assert.strictEqual((await post()).status, 200, 'free again afterwards');
+    } finally { refreshing.close(); fs.rmSync(cache, { recursive: true, force: true }); }
     // nothing can write
     for (const u of ['/health', '/', '/connectome', '/concept/loinc/4548-4', '/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b', '/graph/packages', '/graph/changes']) for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.strictEqual((await fetch(g + u, { method: m, body: '{}' })).status, 405, m + ' ' + u);
   } finally { withGraph.close(); nothing.close(); }
-  console.log('app.js selftest: ok (health, ui, path traversal refused, GET /connectome and /concept, read-only; no signals, context or setup routes)');
+  console.log('app.js selftest: ok (health, ui, path traversal refused, GET /connectome and /concept, explorer routes, opt-in refresh, read-only otherwise; no signals, context or setup routes)');
 };
 if (require.main === module) {
   if (process.argv.includes('--selftest')) module.exports.selftest().catch(e => { console.error(e); process.exit(1); });
-  else { const port = Number(process.env.PORT) || 3000; createServer().listen(port, '0.0.0.0', () => console.log(`vcc-fhir listening on ${port}`)); }
+  else {
+    const argv = process.argv.slice(2), arg = n => { const i = argv.indexOf(n); return i < 0 ? undefined : argv[i + 1]; };
+    const allowRefresh = argv.includes('--allow-refresh'), port = Number(process.env.PORT) || 3000;
+    // refresh writes the cache, so the server then listens on this machine only (V-015)
+    createServer({ allowRefresh, marketplaceDir: arg('--marketplace-dir'), cacheDir: arg('--cache') && path.resolve(arg('--cache')) }).listen(port, allowRefresh ? '127.0.0.1' : '0.0.0.0', () => console.log(`vcc-fhir listening on ${port}${allowRefresh ? ' (refresh enabled, this machine only)' : ''}`));
+  }
 }

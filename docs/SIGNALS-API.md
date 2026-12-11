@@ -18,4 +18,9 @@ A path or a neighbour is a link in package metadata or terminology, **not** a cl
 - `GET /graph/packages`: every package with its type, version, review state and `conceptCount` (its own concepts plus those of linked packages). `?id=` returns that one package and its concepts (`direct`, or reached `via` a linked package). A package hidden by `reviewState=reviewed` gives `package: null` with the concepts still counted; an id that is not a package gives `404 not-a-package`.
 - `GET /graph/changes[?change=added|removed|changed][&type=]`: what the last Update changed in the Marketplace, read from `cache/working/last-diff.json` (`fromCommit`, `toCommit`, `summary`, `items`). `type` is the diff's own package type (`pathway`, `analytics-package`, `case-pathway`, ...). When no Update has changed anything the answer is `200` with `available: false`, not an error. `bad-change` (400) for another `change` value.
 
-Still to come: the opt-in `POST /connectome/refresh` (S8.01c).
+### Part c (S8.01c): the one write
+`POST /connectome/refresh` runs the Update (`npm run update`: sync, diff, rebuild) and makes the running server read the new connectome without a restart (V-015).
+- **Off by default.** Without `--allow-refresh` the route answers `404 refresh-disabled`. Start with `node src/server/app.js --allow-refresh [--marketplace-dir DIR] [--cache DIR]`; the server then listens on `127.0.0.1` only.
+- **Refused:** a caller that is not on this machine, or a foreign `Host` or `Origin` (`403 not-local`); a body that is not `Content-Type: application/json` (`415`); a second refresh while one runs (`409 busy`); any method but `POST` (`405`).
+- **Writes only under `cache/`** (snapshots, `working/connectome.json`, `meta.json`, `last-diff.json`); never released files. A failed refresh (checksum mismatch, a clone with local changes, a build that does not validate) answers `502 refresh-failed` and leaves the working connectome as it was.
+- **Answer:** `status` (`first`, `nothing-new` or `updated`), `checksum`, `previousChecksum`, `stats` and the package `summary`.
