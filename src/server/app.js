@@ -20,6 +20,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const MESSAGES = { 'not-found': 'not found', 'not-built': 'No connectome has been built yet. Run: npm run update.',
   'bad-system': 'Unknown code system. Use loinc, snomed, rxnorm, icd10 or the encoded system address.', 'bad-review-state': 'reviewState must be reviewed or all.' };
 const NOTICE = require('../signals/rule-schema').NOTICE;
+const EXPLORER = require('./explorer');
 const SYSTEM_ALIASES = { loinc: 'http://loinc.org', snomed: 'http://snomed.info/sct', rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm', icd10: 'http://hl7.org/fhir/sid/icd-10' };
 
 function defaults(o) {
@@ -35,7 +36,9 @@ function defaults(o) {
     const m = path.join(cacheDir, 'working', 'meta.json');
     packageStatus = fs.existsSync(m) ? (JSON.parse(fs.readFileSync(m, 'utf8')).packageStatus || undefined) : undefined;
   }
-  return { connectome, loaded, packageStatus };
+  let meta = null;
+  if (!o.connectome) { const m = path.join(cacheDir, 'working', 'meta.json'); if (fs.existsSync(m)) meta = JSON.parse(fs.readFileSync(m, 'utf8')); }
+  return { connectome, loaded, packageStatus, meta };
 }
 
 function createServer(options) {
@@ -46,6 +49,11 @@ function createServer(options) {
     const fail = (code, status) => send(status, TYPES['.json'], JSON.stringify({ error: code, message: MESSAGES[code] }));
     let u; try { u = new URL(req.url, 'http://x'); } catch (e) { return send(400, 'text/plain', 'bad request'); }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'read-only');
+    if (EXPLORER.ROUTES.includes(u.pathname)) {   // S8.01a: explorer API (read-only)
+      if (!cfg.loaded) return fail('not-built', 404);
+      const x = EXPLORER.handle(graph, cfg.connectome, cfg.meta, u);
+      return send(x.status, TYPES['.json'], JSON.stringify(x.body));
+    }
     if (u.pathname === '/connectome' || u.pathname.startsWith('/concept/')) {
       const rs = u.searchParams.get('reviewState') || 'reviewed';
       if (rs !== 'reviewed' && rs !== 'all') return fail('bad-review-state', 400);
@@ -106,8 +114,15 @@ module.exports.selftest = async function selftest() {
     assert.strictEqual(enc.node.id, all.node.id, 'the encoded system address works');
     assert.deepStrictEqual([(await get(g, '/concept/loinc/00000-0'))[0], (await get(g, '/concept/loinc'))[0], (await get(g, '/concept/nope/1'))[1].error, (await get(g, '/connectome?reviewState=x'))[1].error],
       [404, 404, 'bad-system', 'bad-review-state']);
+    // S8.01a: explorer routes over HTTP
+    [st, body] = await get(g, '/connectome/status'); assert.deepStrictEqual([st, body.format, body.packages.text, body.readOnly], [200, 'vcc-fhir/explorer-response/1', '0 of 1 packages reviewed', true]);
+    [st, body] = await get(g, '/graph/search?q=hemoglobin&reviewState=all'); assert.deepStrictEqual([st, body.items.map(x => x.id)], [200, ['http://loinc.org|4548-4']]);
+    [st, body] = await get(g, '/graph/neighbours?id=' + encodeURIComponent('http://loinc.org|4548-4') + '&reviewState=all'); assert.deepStrictEqual([st, body.items.length], [200, 2]);
+    [st, body] = await get(g, '/graph/path?from=' + encodeURIComponent('package|disease-module|dm2') + '&to=' + encodeURIComponent('http://snomed.info/sct|44054006') + '&reviewState=all'); assert.deepStrictEqual([st, body.found], [200, true]);
+    assert.deepStrictEqual([(await get(g, '/graph/search'))[0], (await get(g, '/graph/neighbours?id=nope'))[0], (await get(g, '/graph/nope'))[0]], [400, 404, 404]);
+    for (const u of ['/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b']) assert.deepStrictEqual([(await get(n0, u))[0], (await get(n0, u))[1].error], [404, 'not-built'], 'no build: ' + u);
     // nothing can write
-    for (const u of ['/health', '/', '/connectome', '/concept/loinc/4548-4']) for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.strictEqual((await fetch(g + u, { method: m, body: '{}' })).status, 405, m + ' ' + u);
+    for (const u of ['/health', '/', '/connectome', '/concept/loinc/4548-4', '/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b']) for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.strictEqual((await fetch(g + u, { method: m, body: '{}' })).status, 405, m + ' ' + u);
   } finally { withGraph.close(); nothing.close(); }
   console.log('app.js selftest: ok (health, ui, path traversal refused, GET /connectome and /concept, read-only; no signals, context or setup routes)');
 };

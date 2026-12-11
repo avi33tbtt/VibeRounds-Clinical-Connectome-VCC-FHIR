@@ -35,6 +35,7 @@ const SELFTESTS = [
   'scripts/publish-connectome.js',
   'src/connectome/matcher.js',
   'src/server/app.js',
+  'src/server/explorer.js',     // S8.01a (explorer API: status, search, neighbours, path)
   'src/fhir/extract.js',
   'src/fhir/fixtures-check.js',
   'src/fhir/concept-map.js',

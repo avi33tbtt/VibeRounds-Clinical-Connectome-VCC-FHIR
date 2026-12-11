@@ -13,7 +13,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `src/terminology/` | LOINC and SNOMED CT demo indexes, version pins (RF2 loader: `snomed-rf2.js`) |
 | `src/signals/` | rule schema and signal engine (no HTTP route since S6.22a) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
-| `src/server/app.js` | read-only server: health, connectome, concept (explorer API S8.01) |
+| `src/server/app.js`, `explorer.js` | read-only server: health, connectome, concept; explorer routes status, search, neighbours, path (S8.01a) |
 | `ui/` | explorer UI (planned S8.02 to S8.07, Cytoscape vendored, no CDN) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
@@ -35,7 +35,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (205 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (192 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -50,7 +50,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `FHIR-VERSIONS.md` (13 lines): FHIR versions
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
-- `SIGNALS-API.md` (7 lines): VCC API (browsing only)
+- `SIGNALS-API.md` (16 lines): VCC API (browsing only)
 - `SLICES.md` (45 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
@@ -113,7 +113,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
 - `publish-connectome.js` (112 lines): VCC-FHIR publisher (T-054): the working connectome (npm run update) -> an immutable release.
-- `run-tests.js` (51 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (52 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `update-connectome.js` (130 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
@@ -153,7 +153,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (117 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
+- `app.js` (132 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
 
 ### `src/signals/`
 - `.gitkeep` (0 lines)

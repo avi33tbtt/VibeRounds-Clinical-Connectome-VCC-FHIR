@@ -1,0 +1,136 @@
+'use strict';
+// VCC-FHIR explorer API, part a (S8.01a, T-075). Read-only, pure: no I/O, no dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
+//   handle(graph, connectome, meta, url) -> { status, body } | null   (null: not an explorer route)
+//   GET /connectome/status          source of the build, counts by node kind, package type and review state, edges by class, "N of M packages reviewed"
+//   GET /graph/search?q=            nodes whose id, display or title contains q (case-insensitive)
+//   GET /graph/neighbours?id=       the edges at one node and the node at the other end of each
+//   GET /graph/path?from=&to=       one shortest path (items and nodes are null when there is none); honours reviewState and edgeClass only (nodeType, edgeType and limit are ignored)
+//   Every graph route accepts reviewState=reviewed|all (default reviewed), nodeType= (a node kind or a package type), edgeClass= and edgeType= (comma lists), limit= (default 50, at most 200).
+//   A path or a neighbour is a link in package metadata or terminology, NOT a clinical relationship: read the edge classes.
+// Errors: { error, message }: bad-review-state, bad-query, bad-limit, bad-node-type, bad-edge-class, missing-id, unknown-node (404).
+// Self-test:  node src/server/explorer.js --selftest
+const { NOTICE } = require('../signals/rule-schema');
+const FORMAT = 'vcc-fhir/explorer-response/1';
+const ROUTES = ['/connectome/status', '/graph/search', '/graph/neighbours', '/graph/path'];
+const MAX = 200, DEFAULT = 50;
+const MESSAGES = { 'bad-review-state': 'reviewState must be reviewed or all.', 'bad-query': 'q is needed (at least one character).', 'bad-limit': `limit must be a whole number from 1 to ${MAX}.`,
+  'bad-node-type': 'nodeType must be a node kind or a package type, for example concept, package or pathway.', 'bad-edge-class': 'edgeClass must be a known edge class.',
+  'missing-id': 'This route needs the node ids in the query.', 'unknown-node': 'No such node.' };
+const EDGE_CLASSES = ['structural', 'terminology', 'proposed', 'reviewed-clinical'];
+const KINDS = ['concept', 'package'];
+const fail = (status, error, extra) => ({ status, body: { error, message: MESSAGES[error], ...extra } });
+const list = v => (v === null || v === '' ? null : v.split(',').map(s => s.trim()).filter(Boolean));
+const tally = (items, key) => { const o = {}; for (const x of items) { const k = key(x); if (k) o[k] = (o[k] || 0) + 1; } return Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))); };
+const typeOf = n => (n.kind === 'package' ? n.packageType : n.kind);
+const label = n => n.display || n.title || n.id;
+
+function handle(graph, connectome, meta, u) {
+  const p = u.pathname;
+  if (!ROUTES.includes(p)) return null;
+  const q = u.searchParams;
+  const reviewState = q.get('reviewState') || 'reviewed';
+  if (reviewState !== 'reviewed' && reviewState !== 'all') return fail(400, 'bad-review-state');
+  const base = { format: FORMAT, reviewState, readOnly: true, notice: NOTICE };
+
+  if (p === '/connectome/status') {
+    const all = graph.nodes({ reviewState: 'all' }).items, shown = graph.nodes({ reviewState }).items;
+    const packages = all.filter(n => n.kind === 'package');
+    const reviewed = packages.filter(n => n.reviewState === 'reviewed').length;
+    const edges = connectome.edges;
+    const edgeState = {};
+    for (const e of edges) { const s = graph.neighbours(e.from, { reviewState: 'all' }).items.find(x => x.edge.id === e.id); const k = s ? s.edge.reviewState : 'unknown'; edgeState[k] = (edgeState[k] || 0) + 1; }
+    return { status: 200, body: { ...base, source: meta ? { snapshot: meta.snapshot || null, commit: meta.commit || null, checksum: meta.checksum || null } : null,
+      nodes: { total: all.length, shown: shown.length, hiddenCount: all.length - shown.length, byKind: tally(all, n => n.kind), byPackageType: tally(packages, n => n.packageType), byReviewState: tally(all, n => n.reviewState) },
+      edges: { total: edges.length, byClass: tally(edges, e => e.class), byReviewState: Object.fromEntries(Object.entries(edgeState).sort(([a], [b]) => (a < b ? -1 : 1))) },
+      packages: { total: packages.length, reviewed, text: `${reviewed} of ${packages.length} packages reviewed` } } };
+  }
+
+  let limit = DEFAULT;
+  if (q.has('limit')) { const s = q.get('limit'); limit = /^\d+$/.test(s) ? Number(s) : 0; if (limit < 1 || limit > MAX) return fail(400, 'bad-limit'); }
+  const nodeType = list(q.get('nodeType')), edgeClass = list(q.get('edgeClass')), edgeType = list(q.get('edgeType'));
+  const types = new Set([...KINDS, 'pathway', 'analytic', 'disease-module', 'profile', 'ccis-pathway', 'ccis-element', 'ccis-element-group', 'ccis-analytics-package']);
+  if (nodeType && !nodeType.every(t => types.has(t))) return fail(400, 'bad-node-type');
+  if (edgeClass && !edgeClass.every(c => EDGE_CLASSES.includes(c))) return fail(400, 'bad-edge-class');
+  const byId = new Map(connectome.nodes.map(n => [n.id, n]));
+  const nodeOk = n => !nodeType || nodeType.includes(typeOf(n)) || nodeType.includes(n.kind);
+  const edgeOk = x => !edgeType || edgeType.includes(x.edge.type);
+
+  if (p === '/graph/search') {
+    const text = (q.get('q') || '').trim().toLowerCase();
+    if (!text) return fail(400, 'bad-query');
+    const r = graph.nodes({ reviewState });
+    const hits = r.items.filter(n => nodeOk(n) && [n.id, n.display, n.title, n.code, n.key].some(s => typeof s === 'string' && s.toLowerCase().includes(text)))
+      .sort((a, b) => (label(a).toLowerCase() === text ? 0 : 1) - (label(b).toLowerCase() === text ? 0 : 1) || (a.id < b.id ? -1 : 1));
+    return { status: 200, body: { ...base, q: text, total: hits.length, limit, items: hits.slice(0, limit).map(n => ({ ...n, type: typeOf(n), label: label(n) })), hiddenCount: r.hiddenCount } };
+  }
+  const known = id => (byId.has(id) ? null : fail(404, 'unknown-node', { id }));
+  if (p === '/graph/neighbours') {
+    const id = q.get('id');
+    if (!id) return fail(400, 'missing-id');
+    const bad = known(id); if (bad) return bad;
+    const r = graph.neighbours(id, { reviewState, classes: edgeClass || undefined });
+    const items = r.items.filter(x => edgeOk(x) && nodeOk(byId.get(x.id)));
+    return { status: 200, body: { ...base, id, total: items.length, limit, items: items.slice(0, limit).map(x => ({ ...x, node: { ...byId.get(x.id), type: typeOf(byId.get(x.id)), label: label(byId.get(x.id)) } })), hiddenCount: r.hiddenCount } };
+  }
+  const from = q.get('from'), to = q.get('to');
+  if (!from || !to) return fail(400, 'missing-id');
+  const bad = known(from) || known(to); if (bad) return bad;
+  const r = graph.path(from, to, { reviewState, classes: edgeClass || undefined });
+  return { status: 200, body: { ...base, from, to, found: Boolean(r.items), items: r.items, nodes: r.nodes, hiddenCount: r.hiddenCount } };
+}
+
+module.exports = { handle, FORMAT, ROUTES };
+
+if (require.main === module && process.argv.includes('--selftest')) {
+  const assert = require('assert');
+  const fs = require('fs');
+  const path = require('path');
+  const { createGraph } = require('../connectome/queries');
+  const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'examples', 'connectome-draft.json'), 'utf8'));
+  const g = createGraph(c);
+  const get = (url, meta) => handle(g, c, meta === undefined ? { snapshot: 's1', commit: 'abc', checksum: 'sha256:x' } : meta, new URL(url, 'http://x'));
+  const A1C = 'http://loinc.org|4548-4', DM2 = 'http://snomed.info/sct|44054006', MOD = 'package|disease-module|dm2';
+  assert.strictEqual(get('/health'), null, 'not an explorer route');
+  // status
+  let r = get('/connectome/status');
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual([r.body.nodes.total, r.body.nodes.byKind, r.body.nodes.byPackageType, r.body.edges.total, r.body.edges.byClass, r.body.source.commit], [3, { concept: 2, package: 1 }, { 'disease-module': 1 }, 2, { proposed: 1, structural: 1 }, 'abc']);
+  assert.strictEqual(r.body.packages.text, '0 of 1 packages reviewed', 'nothing in the demo is reviewed');
+  assert.strictEqual(get('/connectome/status', null).body.source, null, 'no build record: no source is made up');
+  // search
+  r = get('/graph/search?q=HEMOGLOBIN&reviewState=all');
+  assert.deepStrictEqual([r.body.total, r.body.items.map(x => x.id), r.body.items[0].label, r.body.items[0].type], [1, [A1C], 'Hemoglobin A1c', 'concept']);
+  assert.deepStrictEqual(get('/graph/search?q=4548&nodeType=package&reviewState=all').body.items, [], 'nodeType filters');
+  assert.deepStrictEqual(get('/graph/search?q=diabetes&nodeType=disease-module&reviewState=all').body.items.map(x => x.id), [MOD], 'a package type works as nodeType');
+  assert.strictEqual(get('/graph/search?q=a&limit=1&reviewState=all').body.items.length, 1);
+  assert.ok(get('/graph/search?q=a&reviewState=all').body.total >= 2);
+  // neighbours
+  r = get(`/graph/neighbours?id=${encodeURIComponent(A1C)}&reviewState=all`);
+  assert.deepStrictEqual(r.body.items.map(x => x.edge.class).sort(), ['proposed', 'structural']);
+  assert.ok(r.body.items.every(x => x.node && x.node.label && x.edge.reviewState), 'each item carries its node and the edge review state');
+  r = get(`/graph/neighbours?id=${encodeURIComponent(A1C)}&reviewState=all&edgeClass=proposed`);
+  assert.deepStrictEqual(r.body.items.map(x => x.id), [DM2]);
+  assert.deepStrictEqual(get(`/graph/neighbours?id=${encodeURIComponent(A1C)}&reviewState=all&edgeType=uses`).body.items.map(x => x.id), [MOD]);
+  r = get(`/graph/neighbours?id=${encodeURIComponent(A1C)}`);
+  assert.ok(!r.body.items.some(x => x.edge.class === 'proposed') && r.body.hiddenCount >= 1, 'reviewed view hides a proposed edge and counts it');
+  // path
+  r = get(`/graph/path?from=${encodeURIComponent(MOD)}&to=${encodeURIComponent(DM2)}&reviewState=all`);
+  assert.deepStrictEqual([r.body.found, r.body.nodes], [true, [MOD, A1C, DM2]]);
+  r = get(`/graph/path?from=${encodeURIComponent(MOD)}&to=${encodeURIComponent(DM2)}`);
+  assert.deepStrictEqual([r.body.found, r.body.items, r.body.nodes], [false, null, null], 'no path in the reviewed view');
+  assert.strictEqual(get(`/graph/path?from=${encodeURIComponent(MOD)}&to=${encodeURIComponent(DM2)}&reviewState=all&edgeClass=structural`).body.found, false, 'edgeClass limits the path');
+  // errors
+  const code = u => { const x = get(u); return [x.status, x.body.error]; };
+  assert.deepStrictEqual(code('/graph/search'), [400, 'bad-query']);
+  assert.deepStrictEqual(code('/graph/search?q=a&limit=0'), [400, 'bad-limit']);
+  assert.deepStrictEqual(code('/graph/search?q=a&limit=201'), [400, 'bad-limit']);
+  assert.deepStrictEqual(code('/graph/search?q=a&limit=x'), [400, 'bad-limit']);
+  assert.deepStrictEqual(code('/graph/search?q=a&nodeType=nope'), [400, 'bad-node-type']);
+  assert.deepStrictEqual(code('/graph/search?q=a&edgeClass=nope'), [400, 'bad-edge-class']);
+  assert.deepStrictEqual(code('/graph/search?q=a&reviewState=x'), [400, 'bad-review-state']);
+  assert.deepStrictEqual(code('/graph/neighbours'), [400, 'missing-id']);
+  assert.deepStrictEqual(code('/graph/neighbours?id=nope'), [404, 'unknown-node']);
+  assert.deepStrictEqual(code('/graph/path?from=nope&to=nope'), [404, 'unknown-node']);
+  assert.deepStrictEqual(code(`/graph/path?from=${encodeURIComponent(A1C)}`), [400, 'missing-id']);
+  console.log('src/server/explorer.js selftest: ok (status, search, neighbours, path, filters, limits, errors)');
+}
