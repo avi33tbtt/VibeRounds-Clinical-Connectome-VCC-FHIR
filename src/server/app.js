@@ -38,7 +38,9 @@ function defaults(o) {
   }
   let meta = null;
   if (!o.connectome) { const m = path.join(cacheDir, 'working', 'meta.json'); if (fs.existsSync(m)) meta = JSON.parse(fs.readFileSync(m, 'utf8')); }
-  return { connectome, loaded, packageStatus, meta };
+  let lastDiff = null;
+  if (!o.connectome) { const d = path.join(cacheDir, 'working', 'last-diff.json'); if (fs.existsSync(d)) lastDiff = JSON.parse(fs.readFileSync(d, 'utf8')); }
+  return { connectome, loaded, packageStatus, meta, lastDiff };
 }
 
 function createServer(options) {
@@ -51,7 +53,7 @@ function createServer(options) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'read-only');
     if (EXPLORER.ROUTES.includes(u.pathname)) {   // S8.01a: explorer API (read-only)
       if (!cfg.loaded) return fail('not-built', 404);
-      const x = EXPLORER.handle(graph, cfg.connectome, cfg.meta, u);
+      const x = EXPLORER.handle(graph, cfg.connectome, cfg.meta, u, cfg.lastDiff);
       return send(x.status, TYPES['.json'], JSON.stringify(x.body));
     }
     if (u.pathname === '/connectome' || u.pathname.startsWith('/concept/')) {
@@ -120,9 +122,15 @@ module.exports.selftest = async function selftest() {
     [st, body] = await get(g, '/graph/neighbours?id=' + encodeURIComponent('http://loinc.org|4548-4') + '&reviewState=all'); assert.deepStrictEqual([st, body.items.length], [200, 2]);
     [st, body] = await get(g, '/graph/path?from=' + encodeURIComponent('package|disease-module|dm2') + '&to=' + encodeURIComponent('http://snomed.info/sct|44054006') + '&reviewState=all'); assert.deepStrictEqual([st, body.found], [200, true]);
     assert.deepStrictEqual([(await get(g, '/graph/search'))[0], (await get(g, '/graph/neighbours?id=nope'))[0], (await get(g, '/graph/nope'))[0]], [400, 404, 404]);
-    for (const u of ['/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b']) assert.deepStrictEqual([(await get(n0, u))[0], (await get(n0, u))[1].error], [404, 'not-built'], 'no build: ' + u);
+    for (const u of ['/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b', '/graph/packages', '/graph/changes']) assert.deepStrictEqual([(await get(n0, u))[0], (await get(n0, u))[1].error], [404, 'not-built'], 'no build: ' + u);
+    // S8.01b: packages and changes
+    [st, body] = await get(g, '/graph/packages?reviewState=all'); assert.deepStrictEqual([st, body.total, body.items[0].id, body.items[0].type, body.items[0].conceptCount, body.items[0].reviewState], [200, 1, 'package|disease-module|dm2', 'disease-module', 1, body.items[0].reviewState]);
+    [st, body] = await get(g, '/graph/packages?id=' + encodeURIComponent('package|disease-module|dm2') + '&reviewState=all'); assert.deepStrictEqual([st, body.concepts.map(x => x.id)], [200, ['http://loinc.org|4548-4']]);
+    assert.deepStrictEqual([(await get(g, '/graph/packages?id=' + encodeURIComponent('http://loinc.org|4548-4')))[1].error, (await get(g, '/graph/packages?id=nope'))[0]], ['not-a-package', 404]);
+    [st, body] = await get(g, '/graph/changes'); assert.deepStrictEqual([st, body.available, body.items], [200, false, []], 'no diff: not an error');
+    assert.deepStrictEqual([(await get(n0, '/graph/packages'))[1].error, (await get(n0, '/graph/changes'))[1].error], ['not-built', 'not-built']);
     // nothing can write
-    for (const u of ['/health', '/', '/connectome', '/concept/loinc/4548-4', '/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b']) for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.strictEqual((await fetch(g + u, { method: m, body: '{}' })).status, 405, m + ' ' + u);
+    for (const u of ['/health', '/', '/connectome', '/concept/loinc/4548-4', '/connectome/status', '/graph/search?q=a', '/graph/neighbours?id=a', '/graph/path?from=a&to=b', '/graph/packages', '/graph/changes']) for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.strictEqual((await fetch(g + u, { method: m, body: '{}' })).status, 405, m + ' ' + u);
   } finally { withGraph.close(); nothing.close(); }
   console.log('app.js selftest: ok (health, ui, path traversal refused, GET /connectome and /concept, read-only; no signals, context or setup routes)');
 };

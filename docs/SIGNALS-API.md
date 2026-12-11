@@ -13,4 +13,9 @@ All `GET`, read-only, JSON, `404 not-built` until `npm run update` has built a c
 - `GET /graph/neighbours?id=`: each edge at the node, with the node at the other end and the edge's review state.
 - `GET /graph/path?from=&to=`: one shortest path (`found: false` and `null` items when there is none). Honours `reviewState` and `edgeClass` only.
 A path or a neighbour is a link in package metadata or terminology, **not** a clinical relationship: read the edge classes. Errors: `bad-review-state`, `bad-query`, `bad-limit`, `bad-node-type`, `bad-edge-class`, `missing-id` (400), `unknown-node` (404).
-Still to come: `GET /graph/packages` and `GET /graph/changes` (S8.01b), and the opt-in `POST /connectome/refresh` (S8.01c).
+
+### Part b (S8.01b)
+- `GET /graph/packages`: every package with its type, version, review state and `conceptCount` (its own concepts plus those of linked packages). `?id=` returns that one package and its concepts (`direct`, or reached `via` a linked package). A package hidden by `reviewState=reviewed` gives `package: null` with the concepts still counted; an id that is not a package gives `404 not-a-package`.
+- `GET /graph/changes[?change=added|removed|changed][&type=]`: what the last Update changed in the Marketplace, read from `cache/working/last-diff.json` (`fromCommit`, `toCommit`, `summary`, `items`). `type` is the diff's own package type (`pathway`, `analytics-package`, `case-pathway`, ...). When no Update has changed anything the answer is `200` with `available: false`, not an error. `bad-change` (400) for another `change` value.
+
+Still to come: the opt-in `POST /connectome/refresh` (S8.01c).
