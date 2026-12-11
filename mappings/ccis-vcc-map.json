@@ -1,0 +1,162 @@
+{
+  "format": "vcc-fhir/ccis-vcc-map/1",
+  "version": "stub-1",
+  "status": "unverified",
+  "note": "Stub (T-084). Links the native CCIS field codes the Marketplace carries (all local or demo) to standard FHIR concepts. Every entry is unmapped: no target has been chosen or reviewed. A target is {system, code} of a standard terminology; real codes come with the terminology work (S10), never from this stub. Draft. Prototype. Synthetic data only. Not for clinical use.",
+  "entries": [
+    {
+      "codeSystem": "ccis-demo",
+      "code": "antivenom-not-given-reason",
+      "display": "Reason not given (demonstration)",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "ccis-demo",
+      "code": "antivenom-status",
+      "display": "Anti-snake-venom status (demonstration)",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "ccis-demo",
+      "code": "bite-time-certainty",
+      "display": "Bite time certainty (demonstration)",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "ccis-demo",
+      "code": "clotting-test-result",
+      "display": "Clotting test result (demonstration)",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "ccis-demo",
+      "code": "clotting-test-status",
+      "display": "Clotting test status (demonstration)",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "albumin-creatinine-ratio",
+      "display": "Albumin-creatinine ratio",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "ckd-stage",
+      "display": "CKD stage",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "creatinine",
+      "display": "Creatinine",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "diastolic-pressure",
+      "display": "Diastolic blood pressure",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "dm-type",
+      "display": "Diabetes type",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "egfr",
+      "display": "Estimated glomerular filtration rate",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "fluid-intake-24h",
+      "display": "Fluid intake over 24 hours",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "glucose",
+      "display": "Glucose",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "hba1c",
+      "display": "HbA1c",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "htn-type",
+      "display": "Hypertension type",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "onset-certainty",
+      "display": "Onset time certainty",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "oxygen-saturation",
+      "display": "Oxygen saturation",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "pulse-rate",
+      "display": "Pulse rate",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "respiratory-rate",
+      "display": "Respiratory rate",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "systolic-pressure",
+      "display": "Systolic blood pressure",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "temperature",
+      "display": "Body temperature",
+      "target": null,
+      "status": "unmapped"
+    },
+    {
+      "codeSystem": "local",
+      "code": "urine-output-24h",
+      "display": "Urine output over 24 hours",
+      "target": null,
+      "status": "unmapped"
+    }
+  ]
+}

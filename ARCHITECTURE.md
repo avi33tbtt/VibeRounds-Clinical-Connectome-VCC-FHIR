@@ -46,6 +46,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `docs/`
 - `.gitkeep` (0 lines)
+- `A11Y-CHECKLIST.md` (16 lines): A11Y-CHECKLIST (T-074, S8.10a)
 - `CONTRACTS.md` (151 lines): VCC-FHIR contracts (T-010)
 - `DEPLOY-RENDER.md` (10 lines): Deploy on Render (prototype)
 - `FHIR-VERSIONS.md` (13 lines): FHIR versions
@@ -111,11 +112,12 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `dm2-htn-pathway.rule.json` (42 lines)
 
 ### `scripts/`
+- `a11y-axe.js` (22 lines): T-074 / S8.10a: automated accessibility audit of the four UI pages with axe-core (WCAG 2 A and AA, best practice),
 - `export-slices.js` (123 lines): VCC-FHIR slice export command (S6.15c): the working connectome (npm run update) + a Marketplace clone's encyclopedia -> slice files.
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
 - `publish-connectome.js` (112 lines): VCC-FHIR publisher (T-054): the working connectome (npm run update) -> an immutable release.
-- `run-tests.js` (52 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (53 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `update-connectome.js` (130 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 - `vendor-npm.js` (43 lines): Vendors one npm package's browser bundle into vendor/<name>/ with provenance (S8.04a, V-028). No dependencies (Node >= 18, `tar` on the PATH).
