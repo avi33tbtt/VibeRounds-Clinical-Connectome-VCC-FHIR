@@ -80,9 +80,10 @@ function handle(graph, connectome, meta, u, lastDiff) {
     const text = (q.get('q') || '').trim().toLowerCase();
     if (!text && p === '/graph/search') return fail(400, 'bad-query');
     const r = graph.nodes({ reviewState });
+    const matchAll = items => items.filter(n => nodeOk(n) && (!text || [n.id, n.display, n.title, n.code, n.key].some(s => typeof s === 'string' && s.toLowerCase().includes(text))));
     const hits = r.items.filter(n => nodeOk(n) && (!text || [n.id, n.display, n.title, n.code, n.key].some(s => typeof s === 'string' && s.toLowerCase().includes(text))))
       .sort((a, b) => (label(a).toLowerCase() === text ? 0 : 1) - (label(b).toLowerCase() === text ? 0 : 1) || (a.id < b.id ? -1 : 1));
-    return { status: 200, body: { ...base, q: text || null, total: hits.length, limit, items: hits.slice(0, limit).map(n => ({ ...n, type: typeOf(n), label: label(n) })), hiddenCount: r.hiddenCount } };
+    return { status: 200, body: { ...base, q: text || null, total: hits.length, limit, items: hits.slice(0, limit).map(n => ({ ...n, type: typeOf(n), label: label(n) })), hiddenCount: matchAll(graph.nodes({ reviewState: 'all' }).items).length - hits.length } };
   }
   const known = id => (byId.has(id) ? null : fail(404, 'unknown-node', { id }));
   if (p === '/graph/packages') {
@@ -151,6 +152,7 @@ if (require.main === module && process.argv.includes('--selftest')) {
   r = get('/graph/nodes?reviewState=all');
   assert.deepStrictEqual([r.status, r.body.total, r.body.q], [200, 3, null], 'nodes lists everything without q');
   assert.deepStrictEqual(get('/graph/nodes?reviewState=all&nodeType=concept&q=hemo').body.items.map(x => x.id), [A1C]);
+  assert.deepStrictEqual([get('/graph/nodes?nodeType=concept').body.total, get('/graph/nodes?nodeType=concept').body.hiddenCount], [0, 2], 'hiddenCount counts only nodes that match the filters (not the package)');
   assert.strictEqual(get('/graph/search?q=&reviewState=all').body.error, 'bad-query', 'search still needs q');
   r = get('/graph/edges?reviewState=all');
   assert.deepStrictEqual([r.body.total, r.body.hiddenCount, r.body.byClass, r.body.items.map(x => x.class)], [2, 0, { proposed: 1, structural: 1 }, ['proposed', 'structural']]);
