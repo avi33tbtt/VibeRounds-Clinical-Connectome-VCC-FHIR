@@ -3,7 +3,7 @@
 > Rule for sessions: read this file first, then open **only** the files the task needs (use "Where to look" and the file map). Do not read the whole repo, `test/` as a whole, or a big plan file beyond the cited section (`grep -n`, then read those lines).
 
 ## What it is
-Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context Resolver -> Connectome -> Signal Engine -> read-only signals`. Consumes Marketplace content, never writes to the EMR. Only human-reviewed knowledge may produce signals. Status: scaffold; most of `src/context`, `src/fhir` and the signal engine are still empty (programme stages S6 and S8). `npm test` = `scripts/run-tests.js` (selftests).
+Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content to a connectome that analysts and builders browse. VCC offers nothing to the EMR (S6.22a: only VCF suggests) and takes no patient data over HTTP. The explorer is programme stage S8. `npm test` = `scripts/run-tests.js` (selftests).
 
 ## Layers
 | Folder | Job |
@@ -11,10 +11,10 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 | `src/connectome/` | graph schema, structural edges |
 | `src/marketplace/` | read Marketplace packages (`reader.js`), concepts, package nodes, CCIS |
 | `src/terminology/` | LOINC and SNOMED CT demo indexes, version pins (RF2 loader: `snomed-rf2.js`) |
-| `src/signals/` | rule schema (engine is S6.09) |
-| `src/setup/` | which slices and rules this installation has switched on (S6.18) |
+| `src/signals/` | rule schema and signal engine (no HTTP route since S6.22a) |
+| `src/setup/` | which slices and rules this installation has switched on (S6.18; no longer served since S6.22a, to be deleted in S6.22b) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
-| `src/server/app.js` | server (read-only API planned S6.11, explorer API S8.01) |
+| `src/server/app.js` | read-only server: health, connectome, concept (explorer API S8.01) |
 | `ui/` | explorer UI (planned S8.02 to S8.07, Cytoscape vendored, no CDN) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
@@ -36,7 +36,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (203 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (204 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -51,7 +51,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `FHIR-VERSIONS.md` (13 lines): FHIR versions
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
-- `SIGNALS-API.md` (37 lines): Signals API (EMR-2 contract, S6.11a)
+- `SIGNALS-API.md` (7 lines): VCC API (browsing only)
 - `SLICES.md` (68 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
@@ -93,6 +93,9 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 - `cohort-module-htn.slice.json` (89 lines)
 - `dm2-htn.slice.json` (218 lines)
 - `fever-profile.slice.json` (90 lines)
+
+### `fixtures/when/`
+- `fever-dm2.slice.json` (153 lines)
 
 ### `mappings/`
 - `.gitkeep` (0 lines)
@@ -151,7 +154,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (416 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Read-only except POST /setup/change (S6.19a): nothing else is stored, no other write routes. No dependencies
+- `app.js` (117 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
 
 ### `src/setup/`
 - `admin.js` (101 lines): VCC-FHIR setup admins and the one change route's logic (S6.19a, programme decision D-09: only an admin changes the setup, audited).
@@ -187,7 +190,6 @@ Node >= 18, no dependencies yet. Governed knowledge graph: `FHIR EMR -> Context 
 ### `ui/`
 - `.gitkeep` (0 lines)
 - `index.html` (11 lines): VCC-FHIR (prototype)
-- `setup.html` (153 lines): Setup - VCC-FHIR (prototype)
 
 ### `vendor/`
 - `.gitkeep` (0 lines)
