@@ -116,6 +116,7 @@ module.exports.selftest = async function selftest() {
     let r = await fetch(g + '/health'); const j = await r.json();
     assert.deepStrictEqual([r.status, j.ok, j.prototype], [200, true, true]);
     r = await fetch(g + '/'); assert.strictEqual(r.status, 200); assert.ok((await r.text()).includes('Prototype. Synthetic data only'));
+    r = await fetch(g + '/market.html'); assert.strictEqual(r.status, 200); assert.ok((await r.text()).includes('Prototype. Synthetic data only'), 'S8.03 value view is served');
     for (const u of ['/nope.html', '/%2e%2e/package.json', '/..%2fpackage.json']) assert.strictEqual((await fetch(g + u)).status, 404, u);
 
     // S6.22a: VCC offers nothing to the EMR

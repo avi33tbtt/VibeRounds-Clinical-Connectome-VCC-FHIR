@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VCC-FHIR Marketplace value view (prototype)</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1c;--mut:#666;--line:#d8d8d8;--warn:#fff3cd;--warnb:#e0c36a;--gap:#f9dcdc}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e8;--mut:#9a9a9a;--line:#3a3a3a;--warn:#3d3512;--warnb:#7a6a22;--gap:#4a2222}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:70rem;margin:1rem auto;padding:0 1rem;line-height:1.4}
+.banner{background:var(--warn);border:1px solid var(--warnb);padding:.6rem 1rem;border-radius:6px}
+a{color:inherit}.mut{color:var(--mut)}.draft{font-style:italic;color:var(--mut)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-bottom:1rem}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+.gap{background:var(--gap);border-radius:4px;padding:0 .35rem;white-space:nowrap}.chg{border:1px solid var(--fg);border-radius:4px;padding:0 .35rem;white-space:nowrap}
+</style></head>
+<body>
+<div class="banner" role="note"><strong>Prototype. Synthetic data only. Not for clinical use.</strong> Draft and unreviewed content is shown in italics. A concept link is package metadata, not a clinical relationship.</div>
+<h1>Marketplace value view</h1>
+<p><a href="/">Connectome browser</a></p>
+<div id="status" class="mut" aria-live="polite">Loading...</div>
+<div id="changes" class="mut" aria-live="polite"></div>
+<div id="out"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ORDER = ['pathway', 'profile', 'disease-module', 'analytic (case)', 'analytic (cohort)', 'ccis-pathway', 'ccis-element', 'ccis-element-group', 'ccis-analytics-package'];
+const groupOf = n => n.type === 'analytic' ? (String(n.key).startsWith('cohort-') ? 'analytic (cohort)' : 'analytic (case)') : n.type;
+const get = async u => { const r = await fetch(u), d = await r.json(); if (!r.ok) throw new Error(d.message || 'Error'); return d; };
+const cell = (tr, v, cls) => { const td = tr.insertCell(); if (v instanceof Node) td.append(v); else td.textContent = v == null ? '' : String(v); if (cls) td.className = cls; return td; };
+(async () => {
+  try {
+    const [pk, ch, st] = await Promise.all([get('/graph/packages?reviewState=all&limit=200'), get('/graph/changes?limit=200'), get('/connectome/status?reviewState=all')]);
+    const changed = new Map(ch.available ? ch.items.map(x => [x.id, x.change]) : []);
+    const groups = {}; for (const n of pk.items) (groups[groupOf(n)] = groups[groupOf(n)] || []).push(n);
+    const gaps = pk.items.filter(n => n.conceptCount === 0).length, fhir = pk.items.filter(n => !n.type.startsWith('ccis-')).length;
+    $('status').textContent = `${pk.total} packages (${fhir} FHIR, ${pk.total - fhir} CCIS); ${st.packages.text}; ${gaps} with no concept links` + (pk.total > pk.items.length ? ' (list cut at 200)' : '');
+    $('changes').textContent = ch.available ? `Changed in the last Update (${ch.fromCommit ? ch.fromCommit.slice(0, 8) : '?'} to ${ch.toCommit ? ch.toCommit.slice(0, 8) : '?'}): ${ch.total}.` : 'The last Update changed no package (or none has run).';
+    for (const g of ORDER.concat(Object.keys(groups).filter(k => !ORDER.includes(k)))) {
+      const items = groups[g]; if (!items) continue;
+      const h = document.createElement('h2'); h.textContent = `${g} (${items.length}; ${items.filter(n => n.conceptCount === 0).length} with no concept links)`;
+      const wrap = document.createElement('div'); wrap.className = 'wrap'; const t = document.createElement('table');
+      const hr = t.createTHead().insertRow(); for (const c of ['Package', 'Version', 'Review', 'Concepts', 'Gap', 'Changed', 'Explorer']) { const th = document.createElement('th'); th.textContent = c; hr.append(th); }
+      const tb = t.createTBody();
+      for (const n of items) {
+        const tr = tb.insertRow(), dr = n.reviewState !== 'reviewed', ccis = n.type.startsWith('ccis-');
+        cell(tr, n.label + ' (' + n.key + ')', dr ? 'draft' : '');
+        cell(tr, n.version); cell(tr, n.reviewState, dr ? 'draft' : ''); cell(tr, n.conceptCount);
+        const gap = document.createElement('span'); if (n.conceptCount === 0) { gap.className = 'gap'; gap.textContent = ccis ? 'No concept links (local codes only)' : 'No concept links'; } cell(tr, gap);
+        const c = document.createElement('span'); if (changed.has(n.key)) { c.className = 'chg'; c.textContent = changed.get(n.key); } cell(tr, c);
+        const a = document.createElement('a'); a.href = '/?tab=packages&q=' + encodeURIComponent(n.key); a.textContent = 'Open'; cell(tr, a);
+      }
+      wrap.append(t); $('out').append(h, wrap);
+    }
+  } catch (e) { $('status').textContent = String(e.message || e); }
+})();
+</script>
+</body></html>

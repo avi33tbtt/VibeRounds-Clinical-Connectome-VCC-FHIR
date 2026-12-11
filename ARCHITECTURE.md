@@ -14,7 +14,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `src/signals/` | rule schema and signal engine (no HTTP route since S6.22a) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
 | `src/server/app.js`, `explorer.js` | read-only server: health, connectome, concept; explorer routes status, search, nodes, edges, neighbours, path, packages, changes (S8.01a, b, S8.02a); opt-in POST /connectome/refresh with --allow-refresh (S8.01c) |
-| `ui/` | explorer UI: list browser (S8.02b: Concepts, Packages, Relationships tables, filters, review toggle); graph canvas planned S8.04 (Cytoscape vendored, no CDN) |
+| `ui/` | explorer UI: list browser (S8.02: Concepts, Packages, Relationships tables, filters, review toggle, Update button) and Marketplace value view `market.html` (S8.03); graph canvas planned S8.04 (Cytoscape vendored, no CDN) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
 
@@ -53,6 +53,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `SIGNALS-API.md` (30 lines): VCC API (browsing only)
 - `SLICES.md` (45 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
+- `UI-CHECK.md` (40 lines): UI-CHECK (T-076 onwards)
 
 ### `docs/examples/`
 - `concept.json` (9 lines)
@@ -153,7 +154,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (200 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
+- `app.js` (201 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
 - `explorer.js` (217 lines): VCC-FHIR explorer API, part a (S8.01a, T-075). Read-only, pure: no I/O, no dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
 
 ### `src/signals/`
@@ -176,7 +177,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `ui/`
 - `.gitkeep` (0 lines)
-- `index.html` (89 lines): VCC-FHIR connectome browser (prototype)
+- `index.html` (107 lines): VCC-FHIR connectome browser (prototype)
 
 ### `vendor/`
 - `.gitkeep` (0 lines)

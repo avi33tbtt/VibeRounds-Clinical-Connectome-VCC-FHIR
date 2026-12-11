@@ -15,6 +15,7 @@ button[aria-selected=true]{font-weight:700;border-color:var(--fg)}
 <body>
 <div class="banner" role="note"><strong>Prototype. Synthetic data only. Not for clinical use.</strong> Draft and unreviewed content is shown in italics. A link here is package or terminology metadata, not a clinical relationship.</div>
 <h1>Connectome browser</h1>
+<p><a href="/market.html">Marketplace value view</a></p>
 <div id="status" class="mut" aria-live="polite">Loading...</div>
 <div class="bar"><button id="upd">Update</button><span id="last" class="mut"></span></div>
 <div id="banner" role="status" class="banner" hidden></div>
@@ -100,6 +101,7 @@ $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setRev
 document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { $('q').value = ''; setTab(b.dataset.tab); });
 let t0; $('q').oninput = () => { clearTimeout(t0); t0 = setTimeout(load, 200); };
 for (const id of ['f1', 'f2', 'f3']) $(id).onchange = load;
-setReview(review); status(); setTab('concepts');
+{ const u = new URLSearchParams(location.search), t = u.get('tab'); if (CFG[t]) tab = t; $('q').value = u.get('q') || ''; }
+setReview(review); status(); setTab(tab);
 </script>
 </body></html>
