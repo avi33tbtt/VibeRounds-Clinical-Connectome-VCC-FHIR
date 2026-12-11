@@ -18,6 +18,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
 | `vendor/cytoscape/` | Cytoscape.js 3.35.0 bundle and licence, untouched (V-028, `scripts/vendor-npm.js`); served under `/vendor/` only while it matches `PROVENANCE.json` (S8.04a) |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
+| how the EMR relates to VCC (it does not use it) | `docs/EMR-INTEGRATION.md` |
 
 ## Where to look
 | Task about | Open |
@@ -36,7 +37,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (203 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (206 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (34 lines): Changes
 - `DECISIONS.md` (31 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -47,6 +48,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 ### `docs/`
 - `.gitkeep` (0 lines)
 - `A11Y-CHECKLIST.md` (16 lines): A11Y-CHECKLIST (T-074, S8.10a)
+- `CONSUMPTION-PROOF.md` (16 lines): Proof of consumption (T-083, S8.11d)
 - `CONTRACTS.md` (151 lines): VCC-FHIR contracts (T-010)
 - `DEPLOY-RENDER.md` (10 lines): Deploy on Render (prototype)
 - `FHIR-VERSIONS.md` (13 lines): FHIR versions
@@ -136,6 +138,9 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `structural-edges.js` (313 lines): VCC-FHIR structural edge generator (T-043). Pure, deterministic, read-only. No dependencies.
 - `terminology-edges.js` (87 lines): VCC-FHIR terminology edges (T-023). Pure, deterministic, read-only. No dependencies.
 - `when.js` (158 lines): S5.09c1: the optional `when` on a `signals` relation (decision D-10). Pure, no dependencies, no clock.
+
+### `src/consumers/`
+- `app-links.js` (68 lines): VCC-FHIR proof of consumption (T-083, S8.11d). Pure apart from reading one file. No dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
 
 ### `src/context/`
 - `.gitkeep` (0 lines)
