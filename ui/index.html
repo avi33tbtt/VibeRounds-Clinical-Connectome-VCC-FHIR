@@ -15,7 +15,7 @@ button[aria-selected=true]{font-weight:700;border-color:var(--fg)}
 <body>
 <div class="banner" role="note"><strong>Prototype. Synthetic data only. Not for clinical use.</strong> Draft and unreviewed content is shown in italics. A link here is package or terminology metadata, not a clinical relationship.</div>
 <h1>Connectome browser</h1>
-<p><a href="/market.html">Marketplace value view</a></p>
+<p><a href="/graph.html">Graph</a> | <a href="/market.html">Marketplace value view</a></p>
 <div id="status" class="mut" aria-live="polite">Loading...</div>
 <div class="bar"><button id="upd">Update</button><span id="last" class="mut"></span></div>
 <div id="banner" role="status" class="banner" hidden></div>
@@ -40,7 +40,7 @@ const CFG = {
   packages: { cols: ['Name', 'Type', 'Version', 'Status', 'Review'], f: ['Any package type', '', ''] },
   relationships: { cols: ['From', 'Type', 'To', 'Class', 'Review'], f: ['Any edge class', 'Any edge type', ''] },
 };
-function cell(tr, v, draft) { const td = tr.insertCell(); td.textContent = v == null ? '' : String(v); if (draft) td.className = 'draft'; }
+function cell(tr, v, draft, gid) { const td = tr.insertCell(); if (gid) { const a = document.createElement('a'); a.href = '/graph.html?q=' + encodeURIComponent(gid); a.textContent = v == null ? '' : String(v); a.title = 'Show in the graph'; td.append(a); } else td.textContent = v == null ? '' : String(v); if (draft) td.className = 'draft'; }
 function setTab(t) {
   tab = t; const c = CFG[t];
   document.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
@@ -69,8 +69,8 @@ async function load() {
   if (tab === 'relationships') OPT($('f2'), 'Any edge type', Object.keys(d.byType || {}));
   for (const x of items) {
     const tr = $('body').insertRow();
-    if (tab === 'concepts') { const dr = x.reviewState !== 'reviewed'; cell(tr, x.label, dr); cell(tr, x.system); cell(tr, x.code); cell(tr, x.status); cell(tr, x.reviewState, dr); }
-    else if (tab === 'packages') { const dr = x.reviewState !== 'reviewed'; cell(tr, x.label, dr); cell(tr, x.type); cell(tr, x.version); cell(tr, x.status); cell(tr, x.reviewState, dr); }
+    if (tab === 'concepts') { const dr = x.reviewState !== 'reviewed'; cell(tr, x.label, dr, x.code); cell(tr, x.system); cell(tr, x.code); cell(tr, x.status); cell(tr, x.reviewState, dr); }
+    else if (tab === 'packages') { const dr = x.reviewState !== 'reviewed'; cell(tr, x.label, dr, x.key || x.label); cell(tr, x.type); cell(tr, x.version); cell(tr, x.status); cell(tr, x.reviewState, dr); }
     else { const dr = x.reviewState !== 'reviewed'; cell(tr, x.from.label + ' (' + x.from.type + ')'); cell(tr, x.type); cell(tr, x.to.label + ' (' + x.to.type + ')'); cell(tr, x.class); cell(tr, x.reviewState, dr); }
   }
   const shown = items.length, total = d.total;

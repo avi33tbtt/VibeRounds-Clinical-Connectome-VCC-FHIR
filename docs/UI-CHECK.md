@@ -38,3 +38,16 @@ Checked 2026-12-11 with Playwright against the real Market build (`d42a0c3`). Th
 | 18 | `Open` link | goes to the Connectome browser, Packages tab, searched for that package (the graph explorer, S8.04, replaces this later) | pass |
 | 19 | Width 1280 and 390; script errors | no sideways page scroll; none | pass |
 Review state is draft for all 67 ("0 of 67 packages reviewed"), shown in italics. Dark-mode look not checked by eye.
+
+## S8.04b: graph canvas (`/graph.html`)
+Checked 2026-12-11 with Playwright against the real Market build (`--dir` clone of Marketplace main), Chromium at 1280 and 390 wide. **Limit:** Chromium in this sandbox crashes on any Cytoscape canvas redraw (even a bare 3-node page with the vendored library), so the page ran with Cytoscape in its no-canvas mode (`headless: true`). Everything the page does was checked (search, requests, nodes and edges added, styles and data, zoom, links); **how the picture looks was not seen**. Please look at it once in a normal browser.
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 20 | Search `4548-4` | one hit, shown as 1 node (Hemoglobin A1c/Hemoglobin.total in Blood) | pass |
+| 21 | Click the node | `/graph/neighbours` called; 3 links, 3 nodes and 3 edges on screen, text says so | pass |
+| 22 | Click a second node | grows to 5 nodes | pass |
+| 23 | Draft items | all 3 nodes carry the draft flag (dashed and faded style); edges carry their class as line style (structural: dashed) | pass (data only) |
+| 24 | Zoom +, Fit | zoom level changes | pass |
+| 25 | Link from the browser tables | concept name in Concepts tab opens `/graph.html?q=4548-4` and shows the node | pass |
+| 26 | Search with no result; width 1280 and 390; script errors; external requests | message "Nothing found"; no sideways scroll; none; none | pass |
+Not checked: the drawn picture, dark-mode colours by eye, colours by node type on screen (the colour is set in the node data).

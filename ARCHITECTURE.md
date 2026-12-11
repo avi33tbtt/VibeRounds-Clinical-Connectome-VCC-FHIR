@@ -14,7 +14,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `src/signals/` | rule schema and signal engine (no HTTP route since S6.22a) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
 | `src/server/app.js`, `explorer.js` | read-only server: health, connectome, concept; explorer routes status, search, nodes, edges, neighbours, path, packages, changes (S8.01a, b, S8.02a); opt-in POST /connectome/refresh with --allow-refresh (S8.01c) |
-| `ui/` | explorer UI: list browser (S8.02: Concepts, Packages, Relationships tables, filters, review toggle, Update button) and Marketplace value view `market.html` (S8.03); graph canvas planned S8.04 (Cytoscape vendored, no CDN) |
+| `ui/` | explorer UI: list browser (S8.02: Concepts, Packages, Relationships tables, filters, review toggle, Update button) and Marketplace value view `market.html` (S8.03); graph canvas `graph.html` (S8.04b: search, click to expand, Cytoscape vendored, no CDN; cap and filters planned S8.04c) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
 | `vendor/cytoscape/` | Cytoscape.js 3.35.0 bundle and licence, untouched (V-028, `scripts/vendor-npm.js`); served under `/vendor/` only while it matches `PROVENANCE.json` (S8.04a) |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
@@ -36,8 +36,8 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (195 lines): VCC-FHIR architecture (Clinical Connectome)
-- `CHANGES.md` (28 lines): Changes
+- `ARCHITECTURE.md` (196 lines): VCC-FHIR architecture (Clinical Connectome)
+- `CHANGES.md` (30 lines): Changes
 - `DECISIONS.md` (31 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
 - `NOTICE.md` (18 lines): Notices
@@ -54,7 +54,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `SIGNALS-API.md` (30 lines): VCC API (browsing only)
 - `SLICES.md` (45 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
-- `UI-CHECK.md` (40 lines): UI-CHECK (T-076 onwards)
+- `UI-CHECK.md` (53 lines): UI-CHECK (T-076 onwards)
 
 ### `docs/examples/`
 - `concept.json` (9 lines)
@@ -118,6 +118,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `run-tests.js` (52 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `update-connectome.js` (130 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
+- `vendor-npm.js` (43 lines): Vendors one npm package's browser bundle into vendor/<name>/ with provenance (S8.04a, V-028). No dependencies (Node >= 18, `tar` on the PATH).
 
 ### `src/connectome/`
 - `.gitkeep` (0 lines)
@@ -155,7 +156,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (218 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
+- `app.js` (219 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
 - `explorer.js` (217 lines): VCC-FHIR explorer API, part a (S8.01a, T-075). Read-only, pure: no I/O, no dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
 
 ### `src/signals/`
@@ -190,6 +191,9 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `import-core.js` (348 lines): VENDORED FILE. DO NOT EDIT BY HAND.
 - `lab-ranges.js` (418 lines): VENDORED FILE. DO NOT EDIT BY HAND.
 - `patient-graph-view.js` (305 lines): VENDORED FILE. DO NOT EDIT BY HAND.
+
+### `vendor/cytoscape/`
+- `cytoscape.min.js` (32 lines)
 
 <!-- FILEMAP:END -->
 Refresh after adding or moving files: `python3 <EMR>/program/tools/gen_filemap.py . ARCHITECTURE.md`.

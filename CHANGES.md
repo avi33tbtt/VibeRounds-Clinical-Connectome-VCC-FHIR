@@ -26,3 +26,5 @@
 - T-002: docs/REUSE-MAP.md (what to reuse from the three analytics repos).
 
 - T-001: repo scaffold (package.json, test runner, folders, README, NOTICE, DECISIONS, ignore/attributes files).
+
+- S8.04b: `ui/graph.html` graph canvas (search, expand neighbours on click, colour by node type, line style by edge class, draft items dashed and faded, zoom, pan, fit); links from the browser tables and nav links on all pages; selftest for the page.
