@@ -12,7 +12,6 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `src/marketplace/` | read Marketplace packages (`reader.js`), concepts, package nodes, CCIS |
 | `src/terminology/` | LOINC and SNOMED CT demo indexes, version pins (RF2 loader: `snomed-rf2.js`) |
 | `src/signals/` | rule schema and signal engine (no HTTP route since S6.22a) |
-| `src/setup/` | which slices and rules this installation has switched on (S6.18; no longer served since S6.22a, to be deleted in S6.22b) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
 | `src/server/app.js` | read-only server: health, connectome, concept (explorer API S8.01) |
 | `ui/` | explorer UI (planned S8.02 to S8.07, Cytoscape vendored, no CDN) |
@@ -36,7 +35,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (204 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (205 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
 - `DECISIONS.md` (30 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
@@ -52,7 +51,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `MARKETPLACE-CONCEPT-COVERAGE.md` (259 lines): Marketplace concept coverage
 - `REUSE-MAP.md` (84 lines): Reuse map (T-002)
 - `SIGNALS-API.md` (7 lines): VCC API (browsing only)
-- `SLICES.md` (68 lines): Connectome slice contract (`connectome-slice/1`)
+- `SLICES.md` (45 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
 
 ### `docs/examples/`
@@ -114,7 +113,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `gen-concept-coverage.js` (22 lines): Writes docs/MARKETPLACE-CONCEPT-COVERAGE.md from a verified Marketplace clone or URL (T-041).
 - `gen-schemas.js` (9 lines): Writes docs/schemas/*.schema.json from src/connectome/schema.js. Run after changing the constants there.
 - `publish-connectome.js` (112 lines): VCC-FHIR publisher (T-054): the working connectome (npm run update) -> an immutable release.
-- `run-tests.js` (58 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
+- `run-tests.js` (51 lines): Runs every module's selftest listed in SELFTESTS. Add a line per new module.
 - `update-connectome.js` (130 lines): VCC-FHIR update (T-056): sync (T-044) -> diff (T-045) -> rebuild the working connectome (T-050).
 - `vendor-copy.js` (49 lines): Copies chosen files from the sibling repos into vendor/ with a provenance header, and writes vendor/PROVENANCE.json.
 
@@ -156,15 +155,6 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `.gitkeep` (0 lines)
 - `app.js` (117 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
 
-### `src/setup/`
-- `admin.js` (101 lines): VCC-FHIR setup admins and the one change route's logic (S6.19a, programme decision D-09: only an admin changes the setup, audited).
-- `catalogue.js` (102 lines): VCC-FHIR setup catalogue (S6.19b): what this installation could switch on. Read-only, pure apart from reading files. No dependencies.
-- `pinned.js` (95 lines): VCC-FHIR pinned copies (S6.20b, programme decision D-09): when an admin switches an item on, or accepts a newer version, a copy of the
-- `preview.js` (121 lines): VCC-FHIR setup preview (S6.19c): what a rule or slice would signal and what data it needs, in plain words, run on the synthetic fixtures only.
-- `select.js` (105 lines): VCC-FHIR setup selection (S6.18b, D-09): what the matcher and the signal engine may read under the installation's setup. Pure, no clock.
-- `store.js` (195 lines): VCC-FHIR installation setup store (S6.18a, programme decision D-09). One record per installation. No dependencies, no clock.
-- `updates.js` (83 lines): VCC-FHIR setup updates report (S6.20a, programme decision D-09): after an Update, which switched-on items are no longer offered as pinned,
-
 ### `src/signals/`
 - `.gitkeep` (0 lines)
 - `demo-rules.js` (61 lines): VCC-FHIR demo rules (T-062, S6.10b). Four DRAFT rules in rules/demo/*.rule.json, unreviewed, for the engine's demo mode only (V-013).
@@ -182,10 +172,6 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 ### `terminology/`
 - `loinc-demo.json` (320 lines)
 - `snomed-demo.json` (170 lines)
-
-### `test/browser/`
-- `setup-ui.check.py` (82 lines)
-- `updates-ui.check.py` (80 lines)
 
 ### `ui/`
 - `.gitkeep` (0 lines)
