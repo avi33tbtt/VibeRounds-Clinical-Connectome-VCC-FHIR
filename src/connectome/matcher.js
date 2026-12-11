@@ -258,5 +258,10 @@ if (require.main === module && process.argv.includes('--selftest')) {
     for (const n of ['pt-fever-d', 'pt-empty']) assert.deepStrictEqual([sp(n, true).status, sp(n, true).specs], ['no-matching-profile', []], n);
     for (const n of ['pt-dm2-a', 'pt-dm2htn-c', 'pt-htn-b']) assert.strictEqual(sp(n, false).status, 'no-matching-profile', n);
   }
+  // S5.12c2a: an element's signal to an analytics-spec is knowledge for the Case app, never a suggestion here; the patient's result is unchanged
+  { const sig = { id: 'dm2-signals-hba1c-recency', relationType: 'signals', from: { kind: 'element', id: 'dm.type-2-diabetes' }, to: { kind: 'analytics-spec', id: 'dm.hba1c-recency' }, rationale: 'Demo only.', source: 'authored', reviewStatus: 'draft', version: '0.1.0' };
+    const withSpec = { ...merged, nodes: [...merged.nodes, { kind: 'analytics-spec', id: 'dm.hba1c-recency', version: '0.1.0', name: 'HbA1c recency' }], relations: [...merged.relations, sig] };
+    const items = extractBundle(JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'pt-dm2-a.json'), 'utf8'))).items;
+    assert.deepStrictEqual(match(withSpec, items, { demo: true }), run('pt-dm2-a', true)); }
   console.log('matcher selftest passed');
 }
