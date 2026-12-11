@@ -12,6 +12,7 @@ button[aria-selected=true]{font-weight:700;border-color:var(--fg)}
 a{color:inherit}.mut{color:var(--mut)}
 #cy{width:100%;height:60vh;min-height:320px;border:1px solid var(--line);border-radius:6px}
 #hits button{display:block;text-align:left;margin:.15rem 0}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid var(--line)}.draft{font-style:italic;color:var(--mut)}
 .key span{display:inline-block;margin-right:1rem}.sw{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;vertical-align:middle;margin-right:.25rem}
 </style></head>
 <body>
@@ -21,9 +22,14 @@ a{color:inherit}.mut{color:var(--mut)}
 <div id="status" class="mut" aria-live="polite">Loading...</div>
 <form class="bar" id="sf" role="search"><input id="q" type="search" placeholder="Search a code or name, e.g. 4548-4" aria-label="Search"><button type="submit">Search</button>
   <button type="button" id="fit">Fit</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">-</button></form>
+<div class="bar" role="group" aria-label="Review toggle"><button id="rv-all" aria-selected="true">Show all</button><button id="rv-rev" aria-selected="false">Reviewed only</button>
+  <button id="view" aria-pressed="false">List view</button><span id="hidden" class="mut" aria-live="polite"></span></div>
+<fieldset class="bar" style="border:0;padding:0" id="cls"><legend class="mut">Edge classes</legend></fieldset>
 <div id="hits" aria-live="polite"></div>
 <div id="info" class="mut" aria-live="polite">Search, then click a node to expand its neighbours.</div>
 <div id="cy" role="img" aria-label="Connectome graph"></div>
+<div id="list" class="wrap" hidden><table><thead><tr><th>Item</th><th>Type</th><th>Review</th></tr></thead><tbody id="lb"></tbody></table></div>
+<div id="cap" class="bar" hidden><span id="capt"></span><button id="more">Show 40 more</button></div>
 <p class="key mut"><span><i class="sw" style="background:var(--c-concept)"></i>concept</span><span><i class="sw" style="background:var(--c-package)"></i>package</span><span><i class="sw" style="background:var(--c-other)"></i>other</span><span>solid line: reviewed-clinical; dotted: terminology; dashed: structural or proposed; dashed and faded: draft or proposed item</span></p>
 <script src="/vendor/cytoscape/cytoscape.min.js"></script>
 <script>
@@ -41,25 +47,44 @@ const cy = cytoscape({ container: $('cy'), wheelSensitivity: .3, elements: [],
     { selector: 'edge', style: { width: 1.5, 'line-color': css('--mut'), 'target-arrow-color': css('--mut'), 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'line-style': 'data(line)' } },
     { selector: 'edge[?draft]', style: { opacity: .45 } },
   ] });
-const shown = () => cy.nodes().length;
-const nodeData = n => ({ id: n.id, label: String(n.label || n.id).slice(0, 40), full: n.label || n.id, type: n.type, color: colorOf(n.type), draft: n.reviewState !== 'reviewed' });
-function addNode(n) { if (cy.getElementById(n.id).empty()) cy.add({ group: 'nodes', data: nodeData(n) }); }
-function addEdge(a, b, x) {
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const CLASSES = ['structural', 'terminology', 'proposed', 'reviewed-clinical'];
+let review = store.get('vcc.review') === 'reviewed' ? 'reviewed' : 'all', listView = false, startId = null, cap = Math.max(1, Number(new URLSearchParams(location.search).get('cap')) || 40);
+const STEP = 40, on = new Set(CLASSES), M = { nodes: new Map(), edges: new Map() };   // M holds everything fetched; the canvas shows a filtered, capped part of it
+const isDraft = x => x.reviewState !== 'reviewed';
+const nodeData = n => ({ id: n.id, label: String(n.label || n.id).slice(0, 40), full: n.label || n.id, type: n.type, color: colorOf(n.type), draft: isDraft(n) });
+function remember(n) { if (!M.nodes.has(n.id)) M.nodes.set(n.id, nodeData(n)); }
+function link(a, b, x) {
   const e = x.edge, from = x.direction === 'in' ? b : a, to = x.direction === 'in' ? a : b;
-  if (cy.getElementById(e.id).empty()) cy.add({ group: 'edges', data: { id: e.id, source: from, target: to, line: LINE[e.class] || 'solid', draft: e.reviewState !== 'reviewed' || e.class === 'proposed' } });
+  if (!M.edges.has(e.id)) M.edges.set(e.id, { id: e.id, source: from, target: to, cls: e.class, line: LINE[e.class] || 'solid', draft: e.reviewState !== 'reviewed' || e.class === 'proposed', unreviewed: e.reviewState !== 'reviewed' });
 }
-function layout() { cy.layout({ name: 'cose', animate: false, fit: true, padding: 30 }).run(); }
+function view() {   // what the filters and the cap let through
+  const ok = n => review === 'all' || !n.draft, hiddenReview = [...M.nodes.values()].filter(n => !ok(n)).length;
+  const pass = [...M.nodes.values()].filter(ok), drawn = pass.slice(0, cap), ids = new Set(drawn.map(n => n.id));
+  // the start node always comes first (it was added first), so the cap never drops it while it passes the review filter
+  const edges = [...M.edges.values()].filter(e => on.has(e.cls) && (review === 'all' || !e.unreviewed) && ids.has(e.source) && ids.has(e.target));
+  return { drawn, edges, capHidden: pass.length - drawn.length, hiddenReview };
+}
+function render() {
+  const v = view(); cy.batch(() => { cy.elements().remove(); cy.add(v.drawn.map(d => ({ group: 'nodes', data: d, classes: d.id === startId ? 'start' : '' }))); cy.add(v.edges.map(e => ({ group: 'edges', data: e }))); });
+  if (v.drawn.length) cy.layout({ name: 'cose', animate: false, fit: true, padding: 30 }).run();
+  $('cap').hidden = !v.capHidden; $('capt').textContent = v.capHidden ? `${v.capHidden} more hidden (at most ${cap} nodes are drawn).` : '';
+  $('hidden').textContent = review === 'reviewed' && v.hiddenReview ? `${v.hiddenReview} hidden because not reviewed` : '';
+  $('lb').replaceChildren(); for (const n of v.drawn) { const tr = $('lb').insertRow(); tr.insertCell().textContent = n.full; tr.insertCell().textContent = n.type; const c = tr.insertCell(); c.textContent = n.draft ? 'draft' : 'reviewed'; if (n.draft) tr.className = 'draft'; }
+  $('cy').hidden = listView; $('list').hidden = !listView; $('view').textContent = listView ? 'Graph view' : 'List view'; $('view').setAttribute('aria-pressed', String(listView));
+  if (!listView) cy.resize();
+  return v;
+}
 async function expand(id) {
   $('info').textContent = 'Expanding...';
   try {
-    const d = await get('/graph/neighbours?reviewState=all&limit=200&id=' + encodeURIComponent(id));
-    const before = shown();
-    for (const x of d.items) { addNode(x.node); addEdge(id, x.id, x); }
-    layout();
-    $('info').textContent = `${cy.getElementById(id).data('full')}: ${d.total} links, ${shown() - before} new nodes. ${shown()} nodes on screen.` + (d.total > d.items.length ? ` The server sent ${d.items.length} of ${d.total}.` : '');
+    const d = await get('/graph/neighbours?reviewState=all&limit=200&id=' + encodeURIComponent(id)), before = M.nodes.size;
+    for (const x of d.items) { remember(x.node); link(id, x.id, x); }
+    const v = render();
+    $('info').textContent = `${M.nodes.get(id).full}: ${d.total} links, ${M.nodes.size - before} new nodes. ${v.drawn.length} nodes drawn.` + (d.total > d.items.length ? ` The server sent ${d.items.length} of ${d.total}.` : '');
   } catch (e) { $('info').textContent = String(e.message || e); }
 }
-function show(n) { cy.elements().remove(); addNode(n); cy.getElementById(n.id).addClass('start'); layout(); $('info').textContent = `${n.label}. Click the node to expand its neighbours.`; history.replaceState(null, '', '?q=' + encodeURIComponent($('q').value)); }
+function show(n) { M.nodes.clear(); M.edges.clear(); remember(n); startId = n.id; render(); $('info').textContent = `${n.label}. Click the node to expand its neighbours.`; history.replaceState(null, '', '?q=' + encodeURIComponent($('q').value)); }
 async function search(text) {
   $('hits').replaceChildren(); if (!text) return;
   try {
@@ -70,7 +95,13 @@ async function search(text) {
     for (const n of d.items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${n.label} (${n.type})`; b.onclick = () => { $('hits').replaceChildren(); show(n); }; $('hits').append(b); }
   } catch (e) { $('info').textContent = String(e.message || e); }
 }
+for (const c of CLASSES) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = true; i.onchange = () => { i.checked ? on.add(c) : on.delete(c); render(); }; l.append(i, ' ' + c + ' '); $('cls').append(l); }
+function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); }
+$('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
+$('view').onclick = () => { listView = !listView; render(); };
+$('more').onclick = () => { cap += STEP; render(); };
 cy.on('tap', 'node', ev => expand(ev.target.id()));
+setReview(review);
 $('sf').onsubmit = ev => { ev.preventDefault(); search($('q').value.trim()); };
 $('fit').onclick = () => cy.fit(undefined, 30);
 $('zin').onclick = () => cy.zoom({ level: cy.zoom() * 1.3, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });

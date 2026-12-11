@@ -51,3 +51,15 @@ Checked 2026-12-11 with Playwright against the real Market build (`--dir` clone 
 | 25 | Link from the browser tables | concept name in Concepts tab opens `/graph.html?q=4548-4` and shows the node | pass |
 | 26 | Search with no result; width 1280 and 390; script errors; external requests | message "Nothing found"; no sideways scroll; none; none | pass |
 Not checked: the drawn picture, dark-mode colours by eye, colours by node type on screen (the colour is set in the node data).
+
+## S8.04c: cap, filters and list toggle on `/graph.html`
+Checked 2026-12-11 with Playwright against the real Market build, 1280 and 390 wide, Cytoscape in no-canvas mode (same limit as S8.04b: the drawn picture was not seen).
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 27 | Large expansion: Type 2 diabetes module (42 links) | 40 nodes drawn, notice "3 more hidden (at most 40 nodes are drawn)" | pass |
+| 28 | "Show 40 more" | all 43 nodes, notice gone | pass |
+| 29 | `?cap=3` | 3 nodes drawn, "40 more hidden"; the start node is kept | pass |
+| 30 | Edge class box off (structural) | 42 edges become 0, nodes stay; on again restores 42. Only structural edges exist in this build, so the other classes were not exercised | pass |
+| 31 | Reviewed only | 0 nodes and "43 hidden because not reviewed" (all 67 packages are draft); choice kept as `vcc.review`, shared with the list browser; Show all restores 43 | pass |
+| 32 | List view | canvas hidden, table of the 43 drawn items with review column; Graph view returns | pass |
+| 33 | Width 1280 and 390; script errors; external requests | no sideways scroll; none; none | pass |

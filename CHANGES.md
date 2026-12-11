@@ -28,3 +28,5 @@
 - T-001: repo scaffold (package.json, test runner, folders, README, NOTICE, DECISIONS, ignore/attributes files).
 
 - S8.04b: `ui/graph.html` graph canvas (search, expand neighbours on click, colour by node type, line style by edge class, draft items dashed and faded, zoom, pan, fit); links from the browser tables and nav links on all pages; selftest for the page.
+
+- S8.04c: graph page keeps a model of fetched items; drawn-node cap (40, `?cap=`, Show 40 more) with "N more hidden" notice; Reviewed only / Show all (shared `vcc.review`); edge class filters; graph/list toggle.
