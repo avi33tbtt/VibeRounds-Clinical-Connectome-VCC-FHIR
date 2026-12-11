@@ -13,6 +13,7 @@ a{color:inherit}.mut{color:var(--mut)}
 #cy{width:100%;height:60vh;min-height:320px;border:1px solid var(--line);border-radius:6px}
 #hits button{display:block;text-align:left;margin:.15rem 0}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid var(--line)}.draft{font-style:italic;color:var(--mut)}
+#detail{border:1px solid var(--line);border-radius:6px;padding:.5rem 1rem;margin:.6rem 0}#detail h2{margin:.2rem 0}dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:.4rem 0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
 .key span{display:inline-block;margin-right:1rem}.sw{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;vertical-align:middle;margin-right:.25rem}
 </style></head>
 <body>
@@ -29,6 +30,7 @@ a{color:inherit}.mut{color:var(--mut)}
 <div id="info" class="mut" aria-live="polite">Search, then click a node to expand its neighbours.</div>
 <div id="cy" role="img" aria-label="Connectome graph"></div>
 <div id="list" class="wrap" hidden><table><thead><tr><th>Item</th><th>Type</th><th>Review</th></tr></thead><tbody id="lb"></tbody></table></div>
+<section id="detail" aria-live="polite" aria-label="Details" hidden><h2 id="dt"></h2><div id="dnote" class="mut"></div><dl id="dl"></dl><h3>Version history</h3><div id="dh" class="mut"></div></section>
 <div id="cap" class="bar" hidden><span id="capt"></span><button id="more">Show 40 more</button></div>
 <p class="key mut"><span><i class="sw" style="background:var(--c-concept)"></i>concept</span><span><i class="sw" style="background:var(--c-package)"></i>package</span><span><i class="sw" style="background:var(--c-other)"></i>other</span><span>solid line: reviewed-clinical; dotted: terminology; dashed: structural or proposed; dashed and faded: draft or proposed item</span></p>
 <script src="/vendor/cytoscape/cytoscape.min.js"></script>
@@ -44,7 +46,7 @@ const cy = cytoscape({ container: $('cy'), wheelSensitivity: .3, elements: [],
     { selector: 'node', style: { label: 'data(label)', 'font-size': 10, color: css('--fg'), 'text-valign': 'bottom', 'text-margin-y': 3, 'text-wrap': 'ellipsis', 'text-max-width': 110, 'background-color': 'data(color)', 'border-width': 1, 'border-color': css('--fg'), width: 22, height: 22 } },
     { selector: 'node[?draft]', style: { opacity: .55, 'border-style': 'dashed' } },
     { selector: 'node.start', style: { 'border-width': 3 } },
-    { selector: 'edge', style: { width: 1.5, 'line-color': css('--mut'), 'target-arrow-color': css('--mut'), 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'line-style': 'data(line)' } },
+    { selector: 'edge', style: { width: 2.5, 'line-color': css('--mut'), 'target-arrow-color': css('--mut'), 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'line-style': 'data(line)' } },
     { selector: 'edge[?draft]', style: { opacity: .45 } },
   ] });
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -70,10 +72,31 @@ function render() {
   if (v.drawn.length) cy.layout({ name: 'cose', animate: false, fit: true, padding: 30 }).run();
   $('cap').hidden = !v.capHidden; $('capt').textContent = v.capHidden ? `${v.capHidden} more hidden (at most ${cap} nodes are drawn).` : '';
   $('hidden').textContent = review === 'reviewed' && v.hiddenReview ? `${v.hiddenReview} hidden because not reviewed` : '';
-  $('lb').replaceChildren(); for (const n of v.drawn) { const tr = $('lb').insertRow(); tr.insertCell().textContent = n.full; tr.insertCell().textContent = n.type; const c = tr.insertCell(); c.textContent = n.draft ? 'draft' : 'reviewed'; if (n.draft) tr.className = 'draft'; }
+  $('lb').replaceChildren(); for (const n of v.drawn) { const tr = $('lb').insertRow(); { const a = document.createElement('a'); a.href = '#'; a.textContent = n.full; a.onclick = ev => { ev.preventDefault(); detail(n.id); }; tr.insertCell().append(a); } tr.insertCell().textContent = n.type; const c = tr.insertCell(); c.textContent = n.draft ? 'draft' : 'reviewed'; if (n.draft) tr.className = 'draft'; }
   $('cy').hidden = listView; $('list').hidden = !listView; $('view').textContent = listView ? 'Graph view' : 'List view'; $('view').setAttribute('aria-pressed', String(listView));
   if (!listView) cy.resize();
   return v;
+}
+
+const short = v => (v && typeof v === 'object') ? JSON.stringify(v) : String(v);
+function row(k, v) { if (v == null || v === '' || (Array.isArray(v) && !v.length)) return; const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = Array.isArray(v) ? v.map(short).join('; ') : short(v); $('dl').append(dt, dd); }
+async function detail(id) {   // S8.05: click a node or an edge
+  try {
+    const d = await get('/graph/detail?reviewState=all&id=' + encodeURIComponent(id)), it = d.item, h = d.history; $('dl').replaceChildren(); $('detail').hidden = false;
+    if (d.kind === 'edge') {
+      $('dt').textContent = `${it.fromNode.label} ${it.type} ${it.toNode.label}`;
+      $('dnote').textContent = it.class === 'reviewed-clinical' ? 'Relationship (reviewed clinical).' : 'Relationship. A ' + it.class + ' link is package or terminology metadata, not a clinical relationship.';
+      row('Class', it.class); row('Review status', it.reviewState + (it.reviewedBy ? ' by ' + it.reviewedBy : '')); row('Type', it.type); row('From', `${it.fromNode.label} (${it.fromNode.type}) ${it.from}`); row('To', `${it.toNode.label} (${it.toNode.type}) ${it.to}`);
+      row('Evidence', it.evidence); row('Provenance', it.provenance); row('Context conditions', it.context); row('Status', it.status); row('Version', it.version); row('Created by', it.createdBy); row('Id', it.id);
+    } else {
+      $('dt').textContent = it.label; $('dnote').textContent = it.kind === 'package' ? 'Marketplace package (' + it.type + ').' : 'Concept (' + it.type + ').';
+      row('Type', it.type); row('Review status', it.reviewState); row('Status', it.status); row('System', it.system); row('Code', it.code); row('Display', it.display); row('Title', it.title);
+      row('Marketplace id', it.key); row('Version', it.version); row('Checksum (sha256)', it.source && it.source.sha256); row('Source', it.source && [it.source.repo, it.source.path, it.source.commit && it.source.commit.slice(0, 8)].filter(Boolean).join(' '));
+      row('Links', d.linkCount); row('Id', it.id);
+    }
+    const lu = h.lastUpdate, b = h.build;
+    $('dh').textContent = [b ? `Built from Marketplace ${b.commit ? b.commit.slice(0, 8) : '?'} (snapshot ${b.snapshot || '?'}).` : 'No build record.', lu ? `Last Update (${(lu.fromCommit || '?').slice(0, 8)} to ${(lu.toCommit || '?').slice(0, 8)}): ${lu.change}.` : '', h.note].filter(Boolean).join(' ');
+  } catch (e) { $('detail').hidden = false; $('dt').textContent = 'Details'; $('dl').replaceChildren(); $('dnote').textContent = String(e.message || e); $('dh').textContent = ''; }
 }
 async function expand(id) {
   $('info').textContent = 'Expanding...';
@@ -100,7 +123,8 @@ function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setA
 $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
 $('view').onclick = () => { listView = !listView; render(); };
 $('more').onclick = () => { cap += STEP; render(); };
-cy.on('tap', 'node', ev => expand(ev.target.id()));
+cy.on('tap', 'node', ev => { detail(ev.target.id()); expand(ev.target.id()); });
+cy.on('tap', 'edge', ev => detail(ev.target.id()));
 setReview(review);
 $('sf').onsubmit = ev => { ev.preventDefault(); search($('q').value.trim()); };
 $('fit').onclick = () => cy.fit(undefined, 30);

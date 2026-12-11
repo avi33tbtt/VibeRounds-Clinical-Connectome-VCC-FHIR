@@ -9,17 +9,18 @@
 //   GET /graph/path?from=&to=       one shortest path (items and nodes are null when there is none); honours reviewState and edgeClass only (nodeType, edgeType and limit are ignored)
 //   GET /graph/packages[?id=]      every package with its type, version, review state and concept count; with id: that one package and its concepts (direct, or via a linked package)
 //   GET /graph/changes[?change=&type=]   what the last Update changed in the Marketplace (added, removed, changed), from working/last-diff.json; available:false when no Update changed anything
+//   GET /graph/detail?id=           (S8.05) everything held about one node or one edge (ids, codes, class, review state, evidence, provenance, context, version; a package also its source and checksum), plus `history`: the build it comes from and what the last Update did to it (only the last Update's diff is stored, not a full history); hidden:true when the review filter hides it
 //   Every graph route accepts reviewState=reviewed|all (default reviewed), nodeType= (a node kind or a package type), edgeClass= and edgeType= (comma lists), limit= (default 50, at most 200).
 //   A path or a neighbour is a link in package metadata or terminology, NOT a clinical relationship: read the edge classes.
 // Errors: { error, message }: bad-review-state, bad-query, bad-limit, bad-node-type, bad-edge-class, missing-id, unknown-node (404).
 // Self-test:  node src/server/explorer.js --selftest
 const { NOTICE } = require('../signals/rule-schema');
 const FORMAT = 'vcc-fhir/explorer-response/1';
-const ROUTES = ['/connectome/status', '/graph/search', '/graph/nodes', '/graph/edges', '/graph/neighbours', '/graph/path', '/graph/packages', '/graph/changes'];
+const ROUTES = ['/connectome/status', '/graph/search', '/graph/nodes', '/graph/edges', '/graph/neighbours', '/graph/path', '/graph/packages', '/graph/changes', '/graph/detail'];
 const MAX = 200, DEFAULT = 50;
 const MESSAGES = { 'bad-review-state': 'reviewState must be reviewed or all.', 'bad-query': 'q is needed (at least one character).', 'bad-limit': `limit must be a whole number from 1 to ${MAX}.`,
   'bad-node-type': 'nodeType must be a node kind or a package type, for example concept, package or pathway.', 'bad-edge-class': 'edgeClass must be a known edge class.',
-  'missing-id': 'This route needs the node ids in the query.', 'unknown-node': 'No such node.', 'bad-change': 'change must be added, removed or changed.', 'not-a-package': 'That node is not a package.' };
+  'missing-id': 'This route needs the node ids in the query.', 'unknown-node': 'No such node.', 'bad-change': 'change must be added, removed or changed.', 'not-a-package': 'That node is not a package.', 'unknown-id': 'No node or relationship has that id.' };
 const EDGE_CLASSES = ['structural', 'terminology', 'proposed', 'reviewed-clinical'];
 const KINDS = ['concept', 'package'];
 const fail = (status, error, extra) => ({ status, body: { error, message: MESSAGES[error], ...extra } });
@@ -100,6 +101,30 @@ function handle(graph, connectome, meta, u, lastDiff) {
     const items = pkgs.slice(0, limit).map(n => ({ ...n, type: typeOf(n), label: label(n), conceptCount: graph.conceptsOfPackage(n.id, { reviewState }).items.length }));
     return { status: 200, body: { ...base, total: pkgs.length, limit, byReviewState: tally(pkgs, n => n.reviewState), items, hiddenCount: graph.nodes({ reviewState: 'all' }).items.filter(n => n.kind === 'package' && nodeOk(n)).length - pkgs.length } };
   }
+  if (p === '/graph/detail') {   // S8.05
+    const id = q.get('id');
+    if (!id) return fail(400, 'missing-id');
+    const end = x => { const n = byId.get(x); return n ? { id: x, label: label(n), type: typeOf(n) } : { id: x, label: x, type: 'unknown' }; };
+    const history = (n) => {
+      const h = { build: meta ? { snapshot: meta.snapshot || null, commit: meta.commit || null } : null, lastUpdate: null, note: 'Only what the last Update changed is stored, not a full version history.' };
+      if (n && n.kind === 'package' && lastDiff && lastDiff.diff) {
+        const hit = (Array.isArray(lastDiff.diff.packages) ? lastDiff.diff.packages : []).find(x => x.id === n.key);
+        h.lastUpdate = { fromCommit: lastDiff.fromCommit || null, toCommit: lastDiff.toCommit || null, change: hit ? hit.change : 'unchanged' };
+      }
+      return h;
+    };
+    const node = byId.get(id);
+    if (node) {
+      const st = graph.nodes({ reviewState: 'all' }).items.find(x => x.id === id), vis = graph.nodes({ reviewState }).items.some(x => x.id === id);
+      if (!vis) return { status: 200, body: { ...base, id, hidden: true, item: null } };
+      return { status: 200, body: { ...base, id, hidden: false, kind: 'node', item: { ...node, type: typeOf(node), label: label(node), reviewState: st.reviewState }, linkCount: graph.neighbours(id, { reviewState }).items.length, history: history(node) } };
+    }
+    const e = connectome.edges.find(x => x.id === id);
+    if (!e) return fail(404, 'unknown-id', { id });
+    const st = (graph.neighbours(e.from, { reviewState: 'all' }).items.find(x => x.edge.id === id) || {}).reviewState || 'draft';
+    if (reviewState === 'reviewed' && st !== 'reviewed') return { status: 200, body: { ...base, id, hidden: true, item: null } };
+    return { status: 200, body: { ...base, id, hidden: false, kind: 'edge', item: { ...e, reviewState: st, fromNode: end(e.from), toNode: end(e.to) }, history: history(null) } };
+  }
   if (p === '/graph/changes') {
     const change = q.get('change'), diffType = list(q.get('type'));   // the diff's own package types (pathway, analytics-package, case-pathway ...), not graph node types
     if (change && !['added', 'removed', 'changed'].includes(change)) return fail(400, 'bad-change');
@@ -154,6 +179,22 @@ if (require.main === module && process.argv.includes('--selftest')) {
   assert.deepStrictEqual(get('/graph/nodes?reviewState=all&nodeType=concept&q=hemo').body.items.map(x => x.id), [A1C]);
   assert.deepStrictEqual([get('/graph/nodes?nodeType=concept').body.total, get('/graph/nodes?nodeType=concept').body.hiddenCount], [0, 2], 'hiddenCount counts only nodes that match the filters (not the package)');
   assert.strictEqual(get('/graph/search?q=&reviewState=all').body.error, 'bad-query', 'search still needs q');
+  // detail (S8.05): a concept, a package, a structural edge, and a reviewed-clinical edge
+  {
+    const D = u => get(u).body, c2 = { ...c, edges: c.edges.concat([JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'examples', 'edge-reviewed-clinical.json'), 'utf8'))]) };
+    const g2 = createGraph(c2), get2 = u => handle(g2, c2, { snapshot: 's1', commit: 'abc' }, new URL(u, 'http://x'), { fromCommit: 'old', toCommit: 'abc', diff: { packages: [{ id: 'dm2', change: 'changed' }] } }).body;
+    let d = D('/graph/detail?id=' + encodeURIComponent(A1C) + '&reviewState=all');
+    assert.deepStrictEqual([d.kind, d.item.type, d.item.code, d.item.reviewState, d.hidden, d.history.build.commit, d.history.lastUpdate], ['node', 'concept', '4548-4', 'draft', false, 'abc', null], 'concept');
+    assert.strictEqual(D('/graph/detail?id=' + encodeURIComponent(A1C)).hidden, true, 'reviewed view hides a draft concept');
+    d = get2('/graph/detail?id=' + encodeURIComponent(MOD) + '&reviewState=all');
+    assert.deepStrictEqual([d.item.type, d.item.key, d.history.lastUpdate.change, d.history.lastUpdate.fromCommit], ['disease-module', 'dm2', 'changed', 'old'], 'package with its last change');
+    const se = c.edges.find(e => e.class === 'structural');
+    d = D('/graph/detail?id=' + encodeURIComponent(se.id) + '&reviewState=all');
+    assert.deepStrictEqual([d.kind, d.item.class, d.item.reviewState, d.item.fromNode.label !== undefined, Array.isArray(d.item.evidence)], ['edge', 'structural', 'draft', true, true], 'structural edge');
+    d = get2('/graph/detail?id=' + encodeURIComponent(c2.edges[c2.edges.length - 1].id));
+    assert.deepStrictEqual([d.hidden, d.item.class, d.item.reviewState, d.item.reviewedBy, d.item.evidence.length, d.item.toNode.id], [false, 'reviewed-clinical', 'reviewed', 'example-reviewer', 1, A1C], 'reviewed-clinical edge shows in the reviewed view with its reviewer and evidence');
+    assert.strictEqual(get('/graph/detail?id=nope').status, 404); assert.strictEqual(get('/graph/detail').body.error, 'missing-id');
+  }
   r = get('/graph/edges?reviewState=all');
   assert.deepStrictEqual([r.body.total, r.body.hiddenCount, r.body.byClass, r.body.items.map(x => x.class)], [2, 0, { proposed: 1, structural: 1 }, ['proposed', 'structural']]);
   assert.ok(r.body.items.every(x => x.reviewState && x.from.label && x.to.type), 'each edge has a review state and both ends');

@@ -63,3 +63,14 @@ Checked 2026-12-11 with Playwright against the real Market build, 1280 and 390 w
 | 31 | Reviewed only | 0 nodes and "43 hidden because not reviewed" (all 67 packages are draft); choice kept as `vcc.review`, shared with the list browser; Show all restores 43 | pass |
 | 32 | List view | canvas hidden, table of the 43 drawn items with review column; Graph view returns | pass |
 | 33 | Width 1280 and 390; script errors; external requests | no sideways scroll; none; none | pass |
+
+## S8.05: detail panel (`/graph.html`) and `GET /graph/detail?id=`
+Checked 2026-12-11 with Playwright against the real Market build (`d42a0c3`), 1280 and 390 wide, Cytoscape in no-canvas mode (the drawn picture was not seen, as in S8.04b). Clicking a node still expands it and now also opens the panel; clicking an edge opens the panel; in list view the item name opens it.
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 34 | Concept (LOINC 4548-4) | type, review status draft, status unverified, system, code, display, version demo-1, link count 3, id; history: built from Marketplace `d42a0c3c` and its snapshot | pass |
+| 35 | Package (`case-dm2-hba1c-control`) | type, review status, title, Marketplace id, version, sha256 checksum, source repo, path and commit, links | pass |
+| 36 | Structural edge | class, review status draft, type, both ends with label and type, evidence, provenance (with sourceSha256), context, status, version, creator; note that it is package metadata, not a clinical relationship | pass |
+| 37 | Reviewed-clinical edge | **No such edge exists in the real build** (175 structural, 7 terminology). The API is covered by the explorer selftest (example edge: reviewer, evidence, shown in the reviewed view). The panel was drawn from a **mocked** response built from `docs/examples/edge-reviewed-clinical.json`: class, "reviewed by example-reviewer", evidence, context, "Relationship (reviewed clinical)" | pass (mocked) |
+| 38 | Version history | the build (commit, snapshot) and, when the last Update changed the package, its change; says only the last Update is stored, not a full history. A package changed by an Update was covered by the selftest only (no real diff at hand) | pass |
+| 39 | Width 1280 and 390; script errors; external requests | no sideways scroll; none; none | pass |

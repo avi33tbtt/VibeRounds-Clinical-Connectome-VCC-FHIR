@@ -30,3 +30,5 @@
 - S8.04b: `ui/graph.html` graph canvas (search, expand neighbours on click, colour by node type, line style by edge class, draft items dashed and faded, zoom, pan, fit); links from the browser tables and nav links on all pages; selftest for the page.
 
 - S8.04c: graph page keeps a model of fetched items; drawn-node cap (40, `?cap=`, Show 40 more) with "N more hidden" notice; Reviewed only / Show all (shared `vcc.review`); edge class filters; graph/list toggle.
+
+- S8.05: `GET /graph/detail?id=` (node or edge, with build and last-Update history) and a detail panel on the graph page (click a node, an edge or a list item); selftest for a concept, a package, a structural edge and a reviewed-clinical edge.
