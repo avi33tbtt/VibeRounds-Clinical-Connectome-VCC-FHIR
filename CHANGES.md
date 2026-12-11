@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- S8.15g3 (security findings 7, 8, 10): listens on 127.0.0.1 by default (HOST wins, 0.0.0.0 on Render); Host check (421, `VCC_ALLOWED_HOSTS`); Content-Security-Policy and Referrer-Policy on every answer; HSTS when the request came over HTTPS; selftest extended.
+
 - S8.15a (T-090): full test run 38/38 with and without a Marketplace clone; encyclopedia reader now skips the other Marketplace types (analytics-spec and five more) instead of failing (fixed 2 selftests); README rewritten; docs/KNOWN-LIMITS.md added. Tag and first release (T-091) wait for the other repos and the owner's security decision.
 
 - T-043: src/connectome/structural-edges.js (package -> concept and package -> package structural edges, deterministic, 175 on the real Marketplace); registered in scripts/run-tests.js; CONTRACTS.md structural-edge mapping; DECISIONS V-023.

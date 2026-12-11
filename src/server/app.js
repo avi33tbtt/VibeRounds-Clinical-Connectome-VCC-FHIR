@@ -7,7 +7,7 @@
 //   GET /concept/:system/:code[?reviewState=]   one concept node, the packages naming it, its neighbours; :system is loinc, snomed, rxnorm, icd10
 //                or the URL-encoded system address. reviewState default "reviewed": hidden results are counted in hiddenCount, not shown.
 //   createServer({ connectome, cacheDir, packageStatus }): connectome (default: <cacheDir>/working/connectome.json if present, else an empty graph; cacheDir default cache/).
-// Listens on process.env.PORT (Render sets it), host 0.0.0.0.   Run: npm start
+// Listens on process.env.PORT (Render sets it). Address: HOST if set, 0.0.0.0 on Render, otherwise 127.0.0.1 (S8.15g3). Host names: VCC_ALLOWED_HOSTS.   Run: npm start
 // S8.01c (V-015): `--allow-refresh` [--marketplace-dir DIR] [--cache DIR] turns on POST /connectome/refresh (the only write: runs the Update, writes only under cache/) and listens on 127.0.0.1 only.
 //   Without the flag the route answers 404 refresh-disabled. Refused: not a loopback caller or Host/Origin (403 not-local), not application/json (415), one already running (409). A failed refresh leaves the working connectome as it was (502).
 // Self-test:  node src/server/app.js --selftest
@@ -16,7 +16,21 @@ const fs = require('fs');
 const path = require('path');
 const UI = path.join(__dirname, '..', '..', 'ui');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' };
+// S8.15g3 (security findings 8, 10): a page policy (the pages use inline script and style, so those stay allowed; nothing may load from, or send to, another site;
+// no framing), and a Host check. HSTS is sent only when the request came over HTTPS (X-Forwarded-Proto from the stack's TLS proxy).
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP, 'Referrer-Policy': 'no-referrer' };
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+// Host names the server answers to: VCC_ALLOWED_HOSTS (comma list, no ports) and RENDER_EXTERNAL_HOSTNAME, plus loopback names. With none set: loopback only, except on Render
+// (RENDER set), where the public name is not known here, so nothing is checked. Returns null for "no check".
+const allowedHostList = (env = process.env) => {
+  const named = [...String(env.VCC_ALLOWED_HOSTS || '').split(','), env.RENDER_EXTERNAL_HOSTNAME || ''].map(h => h.trim().toLowerCase()).filter(Boolean);
+  if (named.length) return [...new Set([...named, ...LOOPBACK_HOSTS])];
+  return env.RENDER ? null : LOOPBACK_HOSTS.slice();
+};
+// Which address to listen on: an explicit HOST wins; on Render 0.0.0.0 (Render cannot see a server bound to loopback); otherwise this machine only (S8.15g3, finding 7).
+const listenHost = (env = process.env, allowRefresh = false) => allowRefresh ? '127.0.0.1' : (env.HOST && env.HOST.trim()) || (env.RENDER ? '0.0.0.0' : '127.0.0.1');
+const hostOnly = h => { const m = typeof h === 'string' && /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?$/i.exec(h.trim()); return m ? m[1].toLowerCase() : ''; };
 
 const ROOT = path.join(__dirname, '..', '..');
 const MESSAGES = { 'not-found': 'not found', 'not-built': 'No connectome has been built yet. Run: npm run update.',
@@ -62,8 +76,11 @@ function createServer(options) {
   let busy = false;
   const LOOP = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']), LOOPHOST = new Set(['127.0.0.1', 'localhost', '[::1]']);
   const hostName = h => { try { return new URL('http://' + h).hostname; } catch (e) { return null; } };
+  const hosts = o.allowedHosts === undefined ? new Set(LOOPBACK_HOSTS) : (o.allowedHosts ? new Set(o.allowedHosts.map(h => String(h).toLowerCase())) : null);
   return http.createServer((req, res) => {
-    const send = (code, type, body) => { res.writeHead(code, Object.assign({ 'Content-Type': type }, HEAD)); res.end(req.method === 'HEAD' ? undefined : body); };
+    const headers = Object.assign({}, HEAD, req.headers['x-forwarded-proto'] === 'https' || req.socket.encrypted ? { 'Strict-Transport-Security': 'max-age=15552000' } : {});
+    const send = (code, type, body) => { res.writeHead(code, Object.assign({ 'Content-Type': type }, headers)); res.end(req.method === 'HEAD' ? undefined : body); };
+    if (hosts && !hosts.has(hostOnly(req.headers.host))) return send(421, 'application/json; charset=utf-8', JSON.stringify({ error: 'bad-host', message: 'This host name is not allowed. Set VCC_ALLOWED_HOSTS.' }));
     const fail = (code, status) => send(status, TYPES['.json'], JSON.stringify({ error: code, message: MESSAGES[code] }));
     let u; try { u = new URL(req.url, 'http://x'); } catch (e) { return send(400, 'text/plain', 'bad request'); }
     if (u.pathname === '/connectome/refresh') {
@@ -116,7 +133,7 @@ function createServer(options) {
     fs.readFile(full, (err, buf) => err ? send(404, 'text/plain', 'not found') : send(200, TYPES[path.extname(full)] || 'application/octet-stream', buf));
   });
 }
-module.exports = { createServer };
+module.exports = { createServer, allowedHostList, listenHost };
 
 module.exports.selftest = async function selftest() {
   const assert = require('assert');
@@ -129,6 +146,19 @@ module.exports.selftest = async function selftest() {
     let r = await fetch(g + '/health'); const j = await r.json();
     assert.deepStrictEqual([r.status, j.ok, j.prototype], [200, true, true]);
     r = await fetch(g + '/'); assert.strictEqual(r.status, 200); assert.ok((await r.text()).includes('Prototype. Synthetic data only'));
+    // S8.15g3: page policy, Host check, HSTS only over HTTPS, listen address
+    { const csp = r.headers.get('content-security-policy') || '';
+      assert.ok(csp.includes("frame-ancestors 'none'") && csp.includes("connect-src 'self'") && csp.includes("object-src 'none'") && !/https?:/.test(csp), 'a page policy that allows no other site');
+      assert.strictEqual(r.headers.get('strict-transport-security'), null, 'no HSTS over plain http');
+      const viaHost = (host, hdrs = {}) => new Promise((ok, no) => http.get({ host: '127.0.0.1', port: withGraph.address().port, path: '/health', headers: Object.assign({ Host: host }, hdrs) }, x => { x.resume(); x.on('end', () => ok(x)); }).on('error', no));
+      for (const h of ['evil.example', 'evil.example:3000', '127.0.0.1.evil.example', 'localhost@evil.example']) assert.strictEqual((await viaHost(h)).statusCode, 421, h);
+      for (const h of ['127.0.0.1', '127.0.0.1:3000', 'LOCALHOST:3000', '[::1]:3000']) assert.strictEqual((await viaHost(h)).statusCode, 200, h);
+      assert.match((await viaHost('127.0.0.1', { 'X-Forwarded-Proto': 'https' })).headers['strict-transport-security'], /^max-age=\d{7,}$/);
+      assert.deepStrictEqual(allowedHostList({}), LOOPBACK_HOSTS); assert.strictEqual(allowedHostList({ RENDER: '1' }), null);
+      assert.deepStrictEqual(allowedHostList({ VCC_ALLOWED_HOSTS: 'Vcc.Example.org, ' }), ['vcc.example.org', ...LOOPBACK_HOSTS]);
+      assert.deepStrictEqual([listenHost({}), listenHost({ RENDER: '1' }), listenHost({ HOST: '10.0.0.5' }), listenHost({ RENDER: '1' }, true)], ['127.0.0.1', '0.0.0.0', '10.0.0.5', '127.0.0.1']);
+      const open = createServer({ connectome: example, allowedHosts: null }); await new Promise(rr => open.listen(0, '127.0.0.1', rr));
+      try { assert.strictEqual((await fetch(`http://127.0.0.1:${open.address().port}/health`)).status, 200, 'no check when null'); } finally { open.close(); } }
     r = await fetch(g + '/graph.html'); assert.strictEqual(r.status, 200); { const t = await r.text(); assert.ok(t.includes('Prototype. Synthetic data only') && t.includes('/vendor/cytoscape/cytoscape.min.js') && !/https?:\/\/[^\s"']*\.(js|css)/.test(t.replace(/https?:\/\/localhost/g, '')), 'S8.04b graph page is served and loads only the vendored library'); assert.ok(t.includes('id="m-global"') && t.includes('id="m-concept"') && t.includes('id="m-pathway"') && t.includes('id="m-analytics"'), 'S8.06a to c mode switcher'); }
     r = await fetch(g + '/market.html'); assert.strictEqual(r.status, 200); assert.ok((await r.text()).includes('Prototype. Synthetic data only'), 'S8.03 value view is served');
     r = await fetch(g + '/vendor/cytoscape/cytoscape.min.js'); const cy = Buffer.from(await r.arrayBuffer());
@@ -191,7 +221,7 @@ module.exports.selftest = async function selftest() {
       assert.strictEqual((await get(rf, '/connectome/status'))[1].nodes.total, 1);
       assert.strictEqual((await fetch(rf + '/connectome/refresh')).status, 405, 'GET is not a refresh');
       const raw = h => new Promise(r => { const q = require('http').request({ port: refreshing.address().port, host: '127.0.0.1', method: 'POST', path: '/connectome/refresh', headers: Object.assign({ 'Content-Type': 'application/json' }, h) }, x => { x.resume(); x.on('end', () => r(x.statusCode)); }); q.end('{}'); });   // fetch cannot set Host
-      assert.deepStrictEqual([await raw({ 'Content-Type': 'text/plain' }), await raw({ Origin: 'http://evil.example' }), await raw({ Host: 'evil.example' })], [415, 403, 403], 'wrong type, foreign origin and foreign host are refused');
+      assert.deepStrictEqual([await raw({ 'Content-Type': 'text/plain' }), await raw({ Origin: 'http://evil.example' }), await raw({ Host: 'evil.example' })], [415, 403, 421], 'wrong type and foreign origin are refused by the route; a foreign host is refused earlier by the Host check (S8.15g3)');
       assert.strictEqual(calls, 0, 'nothing ran for a refused call');
       let x = await post({ Origin: rf }); body = await x.json();
       assert.deepStrictEqual([x.status, body.status, body.checksum, body.summary.added, calls], [200, 'updated', 'c2', 1, 1]);
@@ -214,6 +244,6 @@ if (require.main === module) {
     const argv = process.argv.slice(2), arg = n => { const i = argv.indexOf(n); return i < 0 ? undefined : argv[i + 1]; };
     const allowRefresh = argv.includes('--allow-refresh'), port = Number(process.env.PORT) || 3000;
     // refresh writes the cache, so the server then listens on this machine only (V-015)
-    createServer({ allowRefresh, marketplaceDir: arg('--marketplace-dir'), cacheDir: arg('--cache') && path.resolve(arg('--cache')) }).listen(port, allowRefresh ? '127.0.0.1' : '0.0.0.0', () => console.log(`vcc-fhir listening on ${port}${allowRefresh ? ' (refresh enabled, this machine only)' : ''}`));
+    createServer({ allowRefresh, allowedHosts: allowedHostList(), marketplaceDir: arg('--marketplace-dir'), cacheDir: arg('--cache') && path.resolve(arg('--cache')) }).listen(port, listenHost(process.env, allowRefresh), () => console.log(`vcc-fhir listening on ${port}${allowRefresh ? ' (refresh enabled, this machine only)' : ''}`));
   }
 }

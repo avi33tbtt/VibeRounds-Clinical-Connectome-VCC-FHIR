@@ -17,7 +17,7 @@
 ## Behaviour
 - Read-only. No signals route, no context route, no setup route: the EMR does not call VCC.
 - `POST /connectome/refresh` exists only with `--allow-refresh`.
-- No sign-in, no HTTPS of its own: run it on a trusted machine or behind the stack's HTTPS. Security review findings are in the EMR repo (`docs/SECURITY_REVIEW_S8_14.md`).
+- No sign-in, no HTTPS of its own: run it on a trusted machine or behind the stack's HTTPS. Since 2026-12-11 (S8.15g3) it listens on 127.0.0.1 unless `HOST` is set (0.0.0.0 on Render), answers only to loopback names plus `VCC_ALLOWED_HOSTS` and `RENDER_EXTERNAL_HOSTNAME` (421 otherwise; none checked on Render without a name), sends a Content-Security-Policy and, over HTTPS, `Strict-Transport-Security`. The policy still allows inline script and style, because the pages use them; it was checked by the selftest, **not in a real browser**. Security review findings are in the EMR repo (`docs/SECURITY_REVIEW_S8_14.md`).
 - Marketplace content is read from a local clone, checksum-verified. Entries of Marketplace types other than elements and relation sets (forms, analytics specs and so on) are skipped by the encyclopedia reader, not shown as nodes from the encyclopedia.
 
 ## Tests
