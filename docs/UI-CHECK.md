@@ -115,3 +115,12 @@ Checked 2026-12-11 with Playwright on the real Market build, 1280 and 390 wide, 
 | 58 | From LOINC 4548-4 to SNOMED 44054006 | 2 steps through the Type 2 diabetes package, each with edge class and review state | pass |
 | 59 | Reviewed only, then Show all | "No path with these review and edge class settings", then the 2 steps again | pass |
 | 60 | Width; script errors; external requests | no sideways scroll; none; none | pass |
+
+## S8.07b: subgraph export (`/graph.html`)
+Checked 2026-12-11 with Playwright on the real Market build, 1280 and 390 wide, Cytoscape headless.
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 61 | Export JSON of an expanded concept | 3 nodes, 3 edges, status draft; passes `validateConnectome` | pass |
+| 62 | Export CSV edges | header and one quoted row per edge with class and review | pass |
+| 63 | Reviewed only (nothing shown) | no file, says why | pass |
+| 64 | Width; script errors | no sideways scroll; none | pass |
