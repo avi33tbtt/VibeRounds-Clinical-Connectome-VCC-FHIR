@@ -85,3 +85,14 @@ Checked 2026-12-11 with Playwright against the real Market build, 1280 and 390 w
 | 43 | Back to Global | overview returns; address is `?mode=global` | pass |
 | 44 | `?q=4548-4` (no mode) | Concept explorer as before | pass |
 | 45 | Width 1280 and 390; script errors; external requests | no sideways scroll; none; none | pass |
+
+## S8.06b: Pathway explorer (`/graph.html?mode=pathway`)
+Checked 2026-12-11 with Playwright on the real Market build, 1280 and 390 wide, Cytoscape headless.
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 46 | `dm2-comprehensive` | 3 concepts, 11 analytics, used by 1; Monitoring says not linked (counts match the raw build) | pass |
+| 47 | `htn-comprehensive` | 5 concepts, 10 analytics, used by 1 | pass |
+| 48 | Reload with `?mode=pathway&id=` | same pathway shown | pass |
+| 49 | Reviewed only | "8 pathways hidden because not reviewed", nothing listed | pass |
+| 50 | Click an item | opens in the Concept explorer | pass |
+| 51 | Width; script errors; external requests | no sideways scroll; none; none | pass |

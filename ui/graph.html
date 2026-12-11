@@ -21,10 +21,11 @@ a{color:inherit}.mut{color:var(--mut)}
 <h1>Connectome graph</h1>
 <p><a href="/">Connectome browser</a> | <a href="/market.html">Marketplace value view</a></p>
 <div id="status" class="mut" aria-live="polite">Loading...</div>
-<div class="bar" role="group" aria-label="Browsing mode"><button id="m-global" aria-selected="false">Global</button><button id="m-concept" aria-selected="true">Concept explorer</button></div>
+<div class="bar" role="group" aria-label="Browsing mode"><button id="m-global" aria-selected="false">Global</button><button id="m-concept" aria-selected="true">Concept explorer</button><button id="m-pathway" aria-selected="false">Pathway explorer</button></div>
 <div class="bar" role="group" aria-label="Review toggle"><button id="rv-all" aria-selected="true">Show all</button><button id="rv-rev" aria-selected="false">Reviewed only</button>
   <button id="view" aria-pressed="false">List view</button><span id="hidden" class="mut" aria-live="polite"></span></div>
 <section id="global" aria-live="polite" aria-label="Global overview" hidden></section>
+<section id="pathway" aria-label="Pathway explorer" hidden><label>Pathway <select id="pw" style="font:inherit;max-width:100%"></select></label><div id="pwb" aria-live="polite"></div></section>
 <div id="explore">
 <form class="bar" id="sf" role="search"><input id="q" type="search" placeholder="Search a code or name, e.g. 4548-4" aria-label="Search"><button type="submit">Search</button>
   <button type="button" id="fit">Fit</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">-</button></form>
@@ -56,7 +57,8 @@ const cy = cytoscape({ container: $('cy'), wheelSensitivity: .3, elements: [],
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const CLASSES = ['structural', 'terminology', 'proposed', 'reviewed-clinical'];
 let review = store.get('vcc.review') === 'reviewed' ? 'reviewed' : 'all', listView = false, startId = null, cap = Math.max(1, Number(new URLSearchParams(location.search).get('cap')) || 40);
-let mode = new URLSearchParams(location.search).get('mode') === 'global' ? 'global' : 'concept', run = 0;
+let mode = new URLSearchParams(location.search).get('mode'), run = 0, pwId = new URLSearchParams(location.search).get('id');
+if (mode !== 'global' && mode !== 'pathway') mode = 'concept';
 const GROUPS = [   // S8.06a: [heading, node types asked for, which of those nodes belong]
   ['Concepts', 'concept'], ['Pathways', 'pathway,ccis-pathway'],
   ['Case analytics', 'analytic,profile', n => n.type === 'profile' || String(n.key).startsWith('case-')],
@@ -83,7 +85,7 @@ function render() {
   $('cap').hidden = !v.capHidden; $('capt').textContent = v.capHidden ? `${v.capHidden} more hidden (at most ${cap} nodes are drawn).` : '';
   $('hidden').textContent = review === 'reviewed' && v.hiddenReview ? `${v.hiddenReview} hidden because not reviewed` : '';
   $('lb').replaceChildren(); for (const n of v.drawn) { const tr = $('lb').insertRow(); { const a = document.createElement('a'); a.href = '#'; a.textContent = n.full; a.onclick = ev => { ev.preventDefault(); detail(n.id); }; tr.insertCell().append(a); } tr.insertCell().textContent = n.type; const c = tr.insertCell(); c.textContent = n.draft ? 'draft' : 'reviewed'; if (n.draft) tr.className = 'draft'; }
-  $('view').hidden = mode === 'global';
+  $('view').hidden = mode !== 'concept';
   $('cy').hidden = listView; $('list').hidden = !listView; $('view').textContent = listView ? 'Graph view' : 'List view'; $('view').setAttribute('aria-pressed', String(listView));
   if (!listView && mode === 'concept') cy.resize();
   return v;
@@ -128,10 +130,36 @@ async function overview() {   // S8.06a: every node, grouped
     $('global').replaceChildren(...out); $('hidden').textContent = hidden ? `${hidden} hidden because not reviewed` : '';
   } catch (e) { if (mine === run) $('global').textContent = String(e.message || e); }
 }
+function section(name, items, none) {
+  const h = document.createElement('h3'), ul = document.createElement('ul'); h.textContent = `${name} (${items.length})`;
+  for (const n of items) { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = n.label; a.onclick = ev => { ev.preventDefault(); open(n); }; li.append(a, ` (${n.type || n.packageType || n.kind}${n.via ? ', ' + n.via : ''})`); ul.append(li); }
+  if (!items.length) { const li = document.createElement('li'); li.className = 'mut'; li.textContent = none; ul.append(li); }
+  return [h, ul];
+}
+async function pathway() {   // S8.06b: pathway -> concepts, monitoring, analytics
+  const mine = ++run, stale = () => mine !== run || mode !== 'pathway'; $('hidden').textContent = '';
+  try {
+    const all = await get(`/graph/nodes?limit=200&nodeType=pathway,ccis-pathway&reviewState=${review}`); if (stale()) return;
+    $('pw').replaceChildren(new Option(all.items.length ? 'Pick a pathway' : 'No pathway to show', ''), ...all.items.map(n => new Option(`${n.label} (${n.type})`, n.id)));
+    if (all.hiddenCount) $('hidden').textContent = `${all.hiddenCount} pathways hidden because not reviewed`;
+    $('pw').value = all.items.some(n => n.id === pwId) ? pwId : ''; $('pwb').replaceChildren(); if (!$('pw').value) return;
+    const q = `reviewState=${review}&limit=200&id=${encodeURIComponent(pwId)}`;
+    const [p, nb] = await Promise.all([get('/graph/packages?' + q), get('/graph/neighbours?' + q)]); if (stale()) return;
+    const linked = nb.items.filter(x => x.node.kind === 'package'), out = linked.filter(x => x.direction !== 'in').map(x => x.node), isAn = n => /^(analytic|ccis-analytics-package)$/.test(n.type);
+    const concepts = p.concepts.filter(c => c.node).map(c => ({ ...c.node, type: 'concept', via: c.direct ? 'direct' : 'through a linked package' }));
+    $('pwb').replaceChildren(
+      ...section('Concepts', concepts, 'No concept is linked to this pathway in this build.'),
+      ...section('Monitoring', [], 'Not linked: the build holds no monitoring links.'),
+      ...section('Analytics', out.filter(isAn), 'No analytic is linked.'),
+      ...section('Elements and sub-pathways', out.filter(n => !isAn(n)), 'None linked.'),
+      ...section('Used by', linked.filter(x => x.direction === 'in').map(x => x.node), 'Nothing links to this pathway.'));
+    if (p.conceptTotal > p.concepts.length) $('pwb').append(`Only ${p.concepts.length} of ${p.conceptTotal} concepts were sent.`);
+  } catch (e) { if (mine === run) $('pwb').textContent = String(e.message || e); }
+}
 function setMode(m) {
-  mode = m; for (const k of ['global', 'concept']) $('m-' + k).setAttribute('aria-selected', String(k === m));
-  $('global').hidden = m !== 'global'; $('explore').hidden = m !== 'concept'; $('detail').hidden = true;
-  render(); if (m === 'global') overview();
+  mode = m; for (const k of ['global', 'concept', 'pathway']) $('m-' + k).setAttribute('aria-selected', String(k === m));
+  $('global').hidden = m !== 'global'; $('explore').hidden = m !== 'concept'; $('pathway').hidden = m !== 'pathway'; $('detail').hidden = true;
+  render(); if (m === 'global') overview(); if (m === 'pathway') pathway();
 }
 function open(n) { setMode('concept'); $('q').value = n.id; show(n); detail(n.id); expand(n.id); }
 async function expand(id) {
@@ -155,7 +183,7 @@ async function search(text) {
   } catch (e) { $('info').textContent = String(e.message || e); }
 }
 for (const c of CLASSES) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = true; i.onchange = () => { i.checked ? on.add(c) : on.delete(c); render(); }; l.append(i, ' ' + c + ' '); $('cls').append(l); }
-function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); if (mode === 'global') overview(); }
+function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); if (mode === 'global') overview(); if (mode === 'pathway') pathway(); }
 $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
 $('view').onclick = () => { listView = !listView; render(); };
 $('more').onclick = () => { cap += STEP; render(); };
@@ -163,6 +191,8 @@ cy.on('tap', 'node', ev => { detail(ev.target.id()); expand(ev.target.id()); });
 cy.on('tap', 'edge', ev => detail(ev.target.id()));
 setReview(review);
 setMode(mode);
+$('pw').onchange = () => { pwId = $('pw').value; history.replaceState(null, '', '?mode=pathway&id=' + encodeURIComponent(pwId)); pathway(); };
+$('m-pathway').onclick = () => { history.replaceState(null, '', '?mode=pathway'); setMode('pathway'); };
 $('m-global').onclick = () => { history.replaceState(null, '', '?mode=global'); setMode('global'); }; $('m-concept').onclick = () => { history.replaceState(null, '', location.pathname); setMode('concept'); };
 $('sf').onsubmit = ev => { ev.preventDefault(); search($('q').value.trim()); };
 $('fit').onclick = () => cy.fit(undefined, 30);
