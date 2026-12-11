@@ -8,11 +8,12 @@ body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-w
 .banner{background:var(--warn);border:1px solid var(--warnb);padding:.6rem 1rem;border-radius:6px}
 .bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}
 input,select,button{font:inherit;padding:.3rem .5rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
-button[aria-selected=true]{font-weight:700;border-color:var(--fg)}
+button[aria-pressed=true],button[aria-selected=true]{font-weight:700;border-color:var(--fg)}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
 .ok{background:#e3f4e1;border-color:#8fc58a;color:#1c1c1c}.err{background:#f9dcdc;border-color:#d08a8a;color:#1c1c1c}.mut{color:var(--mut)}.draft{font-style:italic;color:var(--mut)}
-</style></head>
+a{color:inherit}.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--bg);color:var(--fg);padding:4px 8px;z-index:9}</style></head>
 <body>
+<a class="skip" href="#main">Skip to content</a><main id="main" tabindex="-1">
 <div class="banner" role="note"><strong>Prototype. Synthetic data only. Not for clinical use.</strong> Draft and unreviewed content is shown in italics. A link here is package or terminology metadata, not a clinical relationship.</div>
 <h1>Connectome browser</h1>
 <p><a href="/graph.html">Graph</a> | <a href="/market.html">Marketplace value view</a></p>
@@ -20,7 +21,7 @@ button[aria-selected=true]{font-weight:700;border-color:var(--fg)}
 <div class="bar"><button id="upd">Update</button><span id="last" class="mut"></span></div>
 <div id="banner" role="status" class="banner" hidden></div>
 <div class="bar" role="group" aria-label="Review toggle">
-  <button id="rv-all" aria-selected="true">Show all</button><button id="rv-rev" aria-selected="false">Reviewed only</button>
+  <button id="rv-all" aria-pressed="true">Show all</button><button id="rv-rev" aria-pressed="false">Reviewed only</button>
   <span id="hidden" class="mut"></span></div>
 <div class="bar" role="tablist"><button role="tab" data-tab="concepts">Concepts</button><button role="tab" data-tab="packages">Packages</button><button role="tab" data-tab="relationships">Relationships</button></div>
 <div class="bar"><input id="q" type="search" placeholder="Search" aria-label="Search"><select id="f1" aria-label="Filter 1"></select><select id="f2" aria-label="Filter 2"></select><select id="f3" aria-label="Filter 3"></select></div>
@@ -96,7 +97,7 @@ $('upd').onclick = async () => {   // POST /connectome/refresh: only works when 
   } catch (e) { banner('err', 'The server did not answer. The data on screen is unchanged.'); }
   $('upd').disabled = false; $('upd').textContent = 'Update';
 };
-function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); load(); }
+function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-pressed', String(v === 'all')); $('rv-rev').setAttribute('aria-pressed', String(v === 'reviewed')); load(); }
 $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
 document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { $('q').value = ''; setTab(b.dataset.tab); });
 let t0; $('q').oninput = () => { clearTimeout(t0); t0 = setTimeout(load, 200); };
@@ -104,4 +105,4 @@ for (const id of ['f1', 'f2', 'f3']) $(id).onchange = load;
 { const u = new URLSearchParams(location.search), t = u.get('tab'); if (CFG[t]) tab = t; $('q').value = u.get('q') || ''; }
 setReview(review); status(); setTab(tab);
 </script>
-</body></html>
+</main></body></html>

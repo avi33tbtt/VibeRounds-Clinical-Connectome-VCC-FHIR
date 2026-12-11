@@ -219,7 +219,7 @@ Legend: `S` small, `M` medium. `[ ]` open, `[x]` done, `[~]` superseded (do not 
 - [~] **T-071 (M)** *Superseded by T-075 to T-079b (visual browsing, split into smaller tasks, 2026-12-07).* Original: Graph explorer with search, neighbours coloured by edge class, click edge → provenance panel. Kept for history; do not run.
 - [ ] **T-072 (M)** UI 2: **Signal viewer**: upload/paste a Bundle, see resolved state and signals with explanations and "why / what's missing". *Done when:* checklist passes with all fixtures.
 - [ ] **T-073 (M)** UI 3: **Builder/review** screen for proposed → reviewed edges. *Done when:* checklist passes.
-- [ ] **T-074 (S)** Accessibility + clear banners ("prototype, synthetic, not for clinical use"). *Done when:* `docs/A11Y-CHECKLIST.md` passes.
+- [~] **T-074 (S)** Accessibility + clear banners ("prototype, synthetic, not for clinical use"). *Done when:* `docs/A11Y-CHECKLIST.md` passes.
 
 #### Phase 7b: Connectome explorer (visual browsing, update, review filter)
 Needs the working connectome from Phase 5 (see §7A for the shortest route). All checks go in `docs/UI-CHECK.md` (create it in T-076, add a section per task).

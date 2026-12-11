@@ -179,9 +179,9 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `ui/`
 - `.gitkeep` (0 lines)
-- `graph.html` (271 lines): VCC-FHIR connectome graph (prototype)
-- `index.html` (107 lines): VCC-FHIR connectome browser (prototype)
-- `market.html` (54 lines): VCC-FHIR Marketplace value view (prototype)
+- `graph.html` (272 lines): VCC-FHIR connectome graph (prototype)
+- `index.html` (108 lines): VCC-FHIR connectome browser (prototype)
+- `market.html` (55 lines): VCC-FHIR Marketplace value view (prototype)
 
 ### `vendor/`
 - `.gitkeep` (0 lines)

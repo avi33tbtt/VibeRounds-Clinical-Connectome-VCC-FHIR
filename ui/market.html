@@ -6,11 +6,12 @@
 @media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e8;--mut:#9a9a9a;--line:#3a3a3a;--warn:#3d3512;--warnb:#7a6a22;--gap:#4a2222}}
 body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:70rem;margin:1rem auto;padding:0 1rem;line-height:1.4}
 .banner{background:var(--warn);border:1px solid var(--warnb);padding:.6rem 1rem;border-radius:6px}
-a{color:inherit}.mut{color:var(--mut)}.draft{font-style:italic;color:var(--mut)}
+a{color:inherit}.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--bg);color:var(--fg);padding:4px 8px;z-index:9}.mut{color:var(--mut)}.draft{font-style:italic;color:var(--mut)}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-bottom:1rem}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
 .gap{background:var(--gap);border-radius:4px;padding:0 .35rem;white-space:nowrap}.chg{border:1px solid var(--fg);border-radius:4px;padding:0 .35rem;white-space:nowrap}
 </style></head>
 <body>
+<a class="skip" href="#main">Skip to content</a><main id="main" tabindex="-1">
 <div class="banner" role="note"><strong>Prototype. Synthetic data only. Not for clinical use.</strong> Draft and unreviewed content is shown in italics. A concept link is package metadata, not a clinical relationship.</div>
 <h1>Marketplace value view</h1>
 <p><a href="/">Connectome browser</a> | <a href="/graph.html">Graph</a></p>
@@ -51,4 +52,4 @@ const cell = (tr, v, cls) => { const td = tr.insertCell(); if (v instanceof Node
   } catch (e) { $('status').textContent = String(e.message || e); }
 })();
 </script>
-</body></html>
+</main></body></html>
