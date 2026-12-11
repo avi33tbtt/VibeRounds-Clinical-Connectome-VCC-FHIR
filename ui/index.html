@@ -10,12 +10,14 @@ body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-w
 input,select,button{font:inherit;padding:.3rem .5rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
 button[aria-selected=true]{font-weight:700;border-color:var(--fg)}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
-.mut{color:var(--mut)}.draft{font-style:italic;color:var(--mut)}
+.ok{background:#e3f4e1;border-color:#8fc58a;color:#1c1c1c}.err{background:#f9dcdc;border-color:#d08a8a;color:#1c1c1c}.mut{color:var(--mut)}.draft{font-style:italic;color:var(--mut)}
 </style></head>
 <body>
 <div class="banner" role="note"><strong>Prototype. Synthetic data only. Not for clinical use.</strong> Draft and unreviewed content is shown in italics. A link here is package or terminology metadata, not a clinical relationship.</div>
 <h1>Connectome browser</h1>
 <div id="status" class="mut" aria-live="polite">Loading...</div>
+<div class="bar"><button id="upd">Update</button><span id="last" class="mut"></span></div>
+<div id="banner" role="status" class="banner" hidden></div>
 <div class="bar" role="group" aria-label="Review toggle">
   <button id="rv-all" aria-selected="true">Show all</button><button id="rv-rev" aria-selected="false">Reviewed only</button>
   <span id="hidden" class="mut"></span></div>
@@ -76,9 +78,23 @@ async function load() {
 }
 async function status() {
   try { const r = await fetch('/connectome/status?reviewState=all'); const d = await r.json();
+    $('last').textContent = r.ok && d.source && d.source.snapshot ? 'Last updated ' + snap(d.source.snapshot) : '';
     $('status').textContent = r.ok ? `${d.packages.text}; ${d.nodes.total} nodes, ${d.edges.total} edges` + (d.source && d.source.commit ? `; Marketplace ${String(d.source.commit).slice(0, 8)}` : '') : (d.message || 'No connectome.');
   } catch (e) { $('status').textContent = 'The server did not answer.'; }
 }
+const snap = x => { const m = /^(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)/.exec(x); return m ? `${m[1]} ${m[2]}:${m[3]}:${m[4]} UTC` : x; };
+function banner(kind, text) { const b = $('banner'); b.hidden = false; b.className = 'banner ' + kind; b.textContent = text; }
+$('upd').onclick = async () => {   // POST /connectome/refresh: only works when the server runs with --allow-refresh, on this machine
+  $('upd').disabled = true; $('upd').textContent = 'Updating...'; banner('', 'Updating from the Marketplace. This can take a little while.');
+  try {
+    const r = await fetch('/connectome/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }), d = await r.json();
+    if (!r.ok) banner('err', (d.message || 'Update failed.') + (r.status === 502 ? '' : ' The data on screen is unchanged.'));
+    else if (d.status === 'nothing-new') banner('ok', 'Already up to date.');
+    else { const m = d.summary || {}, n = (d.stats && d.stats.nodes) || '?'; banner('ok', d.status === 'first' ? `First build: ${n} nodes.` : (m.added || m.changed || m.removed) ? `${m.added || 0} new, ${m.changed || 0} changed, ${m.removed || 0} removed.` : 'The Marketplace has new content, but no package was added, changed or removed.'); }
+    if (r.ok) { await status(); await load(); }
+  } catch (e) { banner('err', 'The server did not answer. The data on screen is unchanged.'); }
+  $('upd').disabled = false; $('upd').textContent = 'Update';
+};
 function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); load(); }
 $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
 document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { $('q').value = ''; setTab(b.dataset.tab); });
