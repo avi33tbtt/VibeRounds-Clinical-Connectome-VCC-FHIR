@@ -107,3 +107,11 @@ Checked 2026-12-11 with Playwright on the real Market build, 1280 and 390 wide, 
 | 55 | Reviewed only | "40 analytics hidden because not reviewed", nothing listed | pass |
 | 56 | Click an item | opens in the Concept explorer | pass |
 | 57 | Width; script errors; external requests | no sideways scroll; none; none | pass |
+
+## S8.07a: shortest path (`/graph.html`, Concept explorer)
+Checked 2026-12-11 with Playwright on the real Market build, 1280 and 390 wide, Cytoscape headless (the drawn path was not seen). The fixture pair path is in the `explorer.js` selftest.
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 58 | From LOINC 4548-4 to SNOMED 44054006 | 2 steps through the Type 2 diabetes package, each with edge class and review state | pass |
+| 59 | Reviewed only, then Show all | "No path with these review and edge class settings", then the 2 steps again | pass |
+| 60 | Width; script errors; external requests | no sideways scroll; none; none | pass |

@@ -31,6 +31,8 @@ a{color:inherit}.mut{color:var(--mut)}
 <form class="bar" id="sf" role="search"><input id="q" type="search" placeholder="Search a code or name, e.g. 4548-4" aria-label="Search"><button type="submit">Search</button>
   <button type="button" id="fit">Fit</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">-</button></form>
 <fieldset class="bar" style="border:0;padding:0" id="cls"><legend class="mut">Edge classes</legend></fieldset>
+<div class="bar" role="group" aria-label="Shortest path"><button type="button" id="pfrom">Path from selected</button><button type="button" id="pto">Path to selected</button><span id="pends" class="mut" aria-live="polite">Click a node, then set it as one end.</span></div>
+<ol id="steps" aria-label="Path steps"></ol>
 <div id="hits" aria-live="polite"></div>
 <div id="info" class="mut" aria-live="polite">Search, then click a node to expand its neighbours.</div>
 <div id="cy" role="img" aria-label="Connectome graph"></div>
@@ -95,9 +97,29 @@ function render() {
 
 const short = v => (v && typeof v === 'object') ? JSON.stringify(v) : String(v);
 function row(k, v) { if (v == null || v === '' || (Array.isArray(v) && !v.length)) return; const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = Array.isArray(v) ? v.map(short).join('; ') : short(v); $('dl').append(dt, dd); }
+let picked = null; const ends = { from: null, to: null };
+async function findPath() {   // S8.07a: shortest path between two chosen nodes
+  $('steps').replaceChildren();
+  $('pends').textContent = `From: ${ends.from ? ends.from.label : '(not set)'}. To: ${ends.to ? ends.to.label : '(not set)'}.`;
+  if (!ends.from || !ends.to) return;
+  try {
+    const classes = [...on].join(',');
+    if (!classes) { $('info').textContent = 'No edge class is selected.'; return; }
+    const d = await get(`/graph/path?reviewState=${review}&edgeClass=${classes}&from=${encodeURIComponent(ends.from.id)}&to=${encodeURIComponent(ends.to.id)}`);
+    if (!d.found) { M.nodes.clear(); M.edges.clear(); render(); $('info').textContent = 'No path with these review and edge class settings.'; return; }
+    const info = await Promise.all(d.nodes.map(id => get('/graph/detail?reviewState=all&id=' + encodeURIComponent(id))));
+    M.nodes.clear(); M.edges.clear(); startId = d.nodes[0]; info.forEach(x => remember(x.item));
+    const name = id => M.nodes.get(id).full;
+    for (const x of d.items) { link(x.from, x.to, x); const li = document.createElement('li'), [a, b] = x.direction === 'in' ? [x.to, x.from] : [x.from, x.to]; li.textContent = `${name(a)} ${x.edge.type} ${name(b)} (${x.edge.class}, ${x.edge.reviewState === 'reviewed' ? 'reviewed' : 'draft'})`; $('steps').append(li); }
+    cap = Math.max(cap, M.nodes.size); render();
+    $('info').textContent = `Shortest path: ${d.items.length} steps. A path is a chain of links, not a clinical relationship: read the edge classes.`;
+  } catch (e) { $('info').textContent = String(e.message || e); }
+}
+function setEnd(k) { if (!picked) { $('pends').textContent = 'Click a node first.'; return; } ends[k] = picked; findPath(); }
 async function detail(id) {   // S8.05: click a node or an edge
   try {
     const d = await get('/graph/detail?reviewState=all&id=' + encodeURIComponent(id)), it = d.item, h = d.history; $('dl').replaceChildren(); $('detail').hidden = false;
+    if (d.kind !== 'edge') picked = { id: it.id, label: it.label };
     if (d.kind === 'edge') {
       $('dt').textContent = `${it.fromNode.label} ${it.type} ${it.toNode.label}`;
       $('dnote').textContent = it.class === 'reviewed-clinical' ? 'Relationship (reviewed clinical).' : 'Relationship. A ' + it.class + ' link is package or terminology metadata, not a clinical relationship.';
@@ -190,7 +212,7 @@ async function expand(id) {
     $('info').textContent = `${M.nodes.get(id).full}: ${d.total} links, ${M.nodes.size - before} new nodes. ${v.drawn.length} nodes drawn.` + (d.total > d.items.length ? ` The server sent ${d.items.length} of ${d.total}.` : '');
   } catch (e) { $('info').textContent = String(e.message || e); }
 }
-function show(n) { M.nodes.clear(); M.edges.clear(); remember(n); startId = n.id; render(); $('info').textContent = `${n.label}. Click the node to expand its neighbours.`; history.replaceState(null, '', '?q=' + encodeURIComponent($('q').value)); }
+function show(n) { $('steps').replaceChildren(); M.nodes.clear(); M.edges.clear(); remember(n); startId = n.id; render(); $('info').textContent = `${n.label}. Click the node to expand its neighbours.`; history.replaceState(null, '', '?q=' + encodeURIComponent($('q').value)); }
 async function search(text) {
   $('hits').replaceChildren(); if (!text) return;
   try {
@@ -201,9 +223,11 @@ async function search(text) {
     for (const n of d.items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${n.label} (${n.type})`; b.onclick = () => { $('hits').replaceChildren(); show(n); }; $('hits').append(b); }
   } catch (e) { $('info').textContent = String(e.message || e); }
 }
-for (const c of CLASSES) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = true; i.onchange = () => { i.checked ? on.add(c) : on.delete(c); render(); }; l.append(i, ' ' + c + ' '); $('cls').append(l); }
+for (const c of CLASSES) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = true; i.onchange = () => { i.checked ? on.add(c) : on.delete(c); render(); if (ends.from && ends.to) findPath(); }; l.append(i, ' ' + c + ' '); $('cls').append(l); }
 function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); if (mode === 'global') overview(); if (mode === 'pathway') pathway(); if (mode === 'analytics') analytics(); }
 $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
+$('pfrom').onclick = () => setEnd('from'); $('pto').onclick = () => setEnd('to');
+for (const id of ['rv-all', 'rv-rev']) $(id).addEventListener('click', () => { if (ends.from && ends.to && mode === 'concept') findPath(); });
 $('view').onclick = () => { listView = !listView; render(); };
 $('more').onclick = () => { cap += STEP; render(); };
 cy.on('tap', 'node', ev => { detail(ev.target.id()); expand(ev.target.id()); });
