@@ -13,3 +13,6 @@ SNOMED CT is licence-restricted (SNOMED International and its member National Re
 
 ## HL7 FHIR
 FHIR is a registered trademark of Health Level Seven International.
+
+## Cytoscape.js
+`vendor/cytoscape/cytoscape.min.js` is Cytoscape.js 3.35.0, copyright (c) The Cytoscape Consortium, MIT licence (`vendor/cytoscape/LICENSE`). It is the npm package's own file, unchanged, recorded with its tarball integrity in `vendor/PROVENANCE.json`. It is served by this server and never loaded from a CDN.

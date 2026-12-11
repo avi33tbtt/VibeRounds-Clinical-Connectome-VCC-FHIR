@@ -2,7 +2,7 @@
 // VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
 // S6.22a (owner 2026-12-10: only VCF suggests to the EMR): POST /signals, POST /context and the /setup routes are gone. VCC takes no patient data.
 //   GET /health  -> { ok, name, version, prototype }
-//   GET /        -> ui/index.html;  other GETs serve files under ui/ only (path-checked)
+//   GET /        -> ui/index.html;  other GETs serve files under ui/ only (path-checked), plus the npm bundles listed in vendor/PROVENANCE.json under /vendor/ (S8.04a)
 //   GET /connectome[?reviewState=reviewed|all]  the built connectome (404 not-built when none is loaded)                (S6.11b)
 //   GET /concept/:system/:code[?reviewState=]   one concept node, the packages naming it, its neighbours; :system is loinc, snomed, rxnorm, icd10
 //                or the URL-encoded system address. reviewState default "reviewed": hidden results are counted in hiddenCount, not shown.
@@ -24,6 +24,12 @@ const MESSAGES = { 'not-found': 'not found', 'not-built': 'No connectome has bee
 const NOTICE = require('../signals/rule-schema').NOTICE;
 const EXPLORER = require('./explorer');
 const SYSTEM_ALIASES = { loinc: 'http://loinc.org', snomed: 'http://snomed.info/sct', rxnorm: 'http://www.nlm.nih.gov/research/umls/rxnorm', icd10: 'http://hl7.org/fhir/sid/icd-10' };
+
+const VENDOR_NPM = () => {   // url path -> { file, sha256 } for each npm file and licence in the record
+  const m = new Map();
+  try { for (const e of JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor', 'PROVENANCE.json'), 'utf8')).npm || []) { m.set(e.path, { file: e.path, sha256: e.sha256 }); m.set(e.licensePath, { file: e.licensePath, sha256: e.licenseSha256 }); } } catch (e) { /* no record: nothing is served */ }
+  return m;
+};
 
 function defaults(o) {
   const cacheDir = o.cacheDir || path.join(ROOT, 'cache');
@@ -97,6 +103,13 @@ function createServer(options) {
     }
     let p; try { p = decodeURIComponent(u.pathname); } catch (e) { return send(400, 'text/plain', 'bad request'); }
     if (p === '/health') return send(200, TYPES['.json'], JSON.stringify({ ok: true, name: 'vcc-fhir', version: require('../../package.json').version, prototype: true }));
+    if (p.startsWith('/vendor/')) {   // S8.04a: only the npm bundles recorded in vendor/PROVENANCE.json, and only while their bytes still match the record (fails closed)
+      const hit = VENDOR_NPM().get(p.slice(1));
+      if (!hit) return send(404, 'text/plain', 'not found');
+      let buf; try { buf = fs.readFileSync(path.join(ROOT, hit.file)); } catch (e) { return send(404, 'text/plain', 'not found'); }
+      if (require('crypto').createHash('sha256').update(buf).digest('hex') !== hit.sha256) return send(500, 'text/plain', 'vendored file does not match vendor/PROVENANCE.json');
+      return send(200, hit.file.endsWith('.js') ? TYPES['.js'] : 'text/plain; charset=utf-8', buf);
+    }
     if (p === '/') p = '/index.html';
     const full = path.resolve(UI, '.' + p);
     if (p.includes('\0') || (full !== UI && !full.startsWith(UI + path.sep))) return send(404, 'text/plain', 'not found');
@@ -117,6 +130,10 @@ module.exports.selftest = async function selftest() {
     assert.deepStrictEqual([r.status, j.ok, j.prototype], [200, true, true]);
     r = await fetch(g + '/'); assert.strictEqual(r.status, 200); assert.ok((await r.text()).includes('Prototype. Synthetic data only'));
     r = await fetch(g + '/market.html'); assert.strictEqual(r.status, 200); assert.ok((await r.text()).includes('Prototype. Synthetic data only'), 'S8.03 value view is served');
+    r = await fetch(g + '/vendor/cytoscape/cytoscape.min.js'); const cy = Buffer.from(await r.arrayBuffer());
+    assert.deepStrictEqual([r.status, /javascript/.test(r.headers.get('content-type')), require('crypto').createHash('sha256').update(cy).digest('hex')], [200, true, JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor', 'PROVENANCE.json'), 'utf8')).npm[0].sha256], 'the vendored library is served, byte for byte');
+    for (const u of ['/vendor/case-app/lab-ranges.js', '/vendor/PROVENANCE.json', '/vendor/verify.js', '/vendor/cytoscape/', '/vendor/%2e%2e/package.json', '/vendor/cytoscape/..%2f..%2fpackage.json']) assert.strictEqual((await fetch(g + u)).status, 404, u);
+    assert.strictEqual((await fetch(g + '/vendor/cytoscape/LICENSE')).status, 200);
     for (const u of ['/nope.html', '/%2e%2e/package.json', '/..%2fpackage.json']) assert.strictEqual((await fetch(g + u)).status, 404, u);
 
     // S6.22a: VCC offers nothing to the EMR

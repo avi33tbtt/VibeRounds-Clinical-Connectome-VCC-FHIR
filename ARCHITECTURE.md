@@ -16,6 +16,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `src/server/app.js`, `explorer.js` | read-only server: health, connectome, concept; explorer routes status, search, nodes, edges, neighbours, path, packages, changes (S8.01a, b, S8.02a); opt-in POST /connectome/refresh with --allow-refresh (S8.01c) |
 | `ui/` | explorer UI: list browser (S8.02: Concepts, Packages, Relationships tables, filters, review toggle, Update button) and Marketplace value view `market.html` (S8.03); graph canvas planned S8.04 (Cytoscape vendored, no CDN) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
+| `vendor/cytoscape/` | Cytoscape.js 3.35.0 bundle and licence, untouched (V-028, `scripts/vendor-npm.js`); served under `/vendor/` only while it matches `PROVENANCE.json` (S8.04a) |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
 
 ## Where to look
@@ -35,11 +36,11 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `.gitattributes` (1 lines)
 - `.gitignore` (11 lines)
 - `package.json` (15 lines)
-- `ARCHITECTURE.md` (193 lines): VCC-FHIR architecture (Clinical Connectome)
+- `ARCHITECTURE.md` (195 lines): VCC-FHIR architecture (Clinical Connectome)
 - `CHANGES.md` (28 lines): Changes
-- `DECISIONS.md` (30 lines): Decisions
+- `DECISIONS.md` (31 lines): Decisions
 - `FHIR_EMR_INTEGRATION.md` (19 lines): FHIR EMR integration: what it means for this repo
-- `NOTICE.md` (15 lines): Notices
+- `NOTICE.md` (18 lines): Notices
 - `PLAN.md` (299 lines): VCC-FHIR: VibeRounds Clinical Connectome (FHIR edition) — PLAN & TRACKER
 - `README.md` (29 lines): VibeRounds Clinical Connectome: FHIR edition (VCC-FHIR)
 
@@ -154,7 +155,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `src/server/`
 - `.gitkeep` (0 lines)
-- `app.js` (201 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
+- `app.js` (218 lines): VCC-FHIR web server (deploy stub V-022, read-only API T-070). Browsing only: nothing is stored and there are no write routes. No dependencies.
 - `explorer.js` (217 lines): VCC-FHIR explorer API, part a (S8.01a, T-075). Read-only, pure: no I/O, no dependencies. PROTOTYPE. Synthetic data only. Not for clinical use.
 
 ### `src/signals/`
@@ -178,11 +179,12 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 ### `ui/`
 - `.gitkeep` (0 lines)
 - `index.html` (107 lines): VCC-FHIR connectome browser (prototype)
+- `market.html` (54 lines): VCC-FHIR Marketplace value view (prototype)
 
 ### `vendor/`
 - `.gitkeep` (0 lines)
-- `verify.js` (100 lines): Checks vendor/PROVENANCE.json against the files on disk.
-- `PROVENANCE.json` (36 lines)
+- `verify.js` (120 lines): Checks vendor/PROVENANCE.json against the files on disk.
+- `PROVENANCE.json` (52 lines)
 
 ### `vendor/case-app/`
 - `import-core.js` (348 lines): VENDORED FILE. DO NOT EDIT BY HAND.

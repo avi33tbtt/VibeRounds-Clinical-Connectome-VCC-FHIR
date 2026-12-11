@@ -32,5 +32,21 @@
       "bytes": 24270,
       "why": "T-071 graph canvas viewer"
     }
+  ],
+  "npm": [
+    {
+      "package": "cytoscape",
+      "version": "3.35.0",
+      "license": "MIT",
+      "path": "vendor/cytoscape/cytoscape.min.js",
+      "sourcePath": "dist/cytoscape.min.js",
+      "sha256": "71fa9ebec21a7ca2c40cff6aacc30d1f6464e363662ad4b2c197e1adc770cd94",
+      "bytes": 442752,
+      "licensePath": "vendor/cytoscape/LICENSE",
+      "licenseSha256": "eb319c6e6f233607f71e8e2f450391751883cfc0eeb3ca7ef574c13d1d9c2203",
+      "tarballIntegrity": "sha512-sMvBIXiGMnhkCaWz2R06FwF/27MNlS+Tqvi17foO9UhnUg3XGZccKjxsvEqQFAQYMSSZmN5SxYzUYlQ0DOJJ3g==",
+      "tarballSha256": "058a81a7534777ea68dc737e9b77bd5b701e00acd9bee246245a576eeeac32e6",
+      "why": "S8.04 graph canvas (MIT; no CDN at run time)"
+    }
   ]
 }
