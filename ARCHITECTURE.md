@@ -14,7 +14,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 | `src/signals/` | rule schema and signal engine (no HTTP route since S6.22a) |
 | `src/context/`, `src/fhir/` | FHIR R4 extraction (`extract.js`); context resolver planned |
 | `src/server/app.js`, `explorer.js` | read-only server: health, connectome, concept; explorer routes status, search, nodes, edges, neighbours, path, packages, changes, detail (S8.01a, b, S8.02a, S8.05); opt-in POST /connectome/refresh with --allow-refresh (S8.01c) |
-| `ui/` | explorer UI: list browser (S8.02: Concepts, Packages, Relationships tables, filters, review toggle, Update button) and Marketplace value view `market.html` (S8.03); graph canvas `graph.html` (S8.04b, c: search, click to expand, node cap with notice, review toggle, edge class filters, list view, detail panel (S8.05); Cytoscape vendored, no CDN) |
+| `ui/` | explorer UI: list browser (S8.02: Concepts, Packages, Relationships tables, filters, review toggle, Update button) and Marketplace value view `market.html` (S8.03); graph canvas `graph.html` (S8.04b, c: search, click to expand, node cap with notice, review toggle, edge class filters, list view, detail panel (S8.05), Global and Concept modes (S8.06a); Cytoscape vendored, no CDN) |
 | `vendor/case-app/` | code copied from the Case app, `PROVENANCE.json`, `verify.js` |
 | `vendor/cytoscape/` | Cytoscape.js 3.35.0 bundle and licence, untouched (V-028, `scripts/vendor-npm.js`); served under `/vendor/` only while it matches `PROVENANCE.json` (S8.04a) |
 | `docs/schemas`, `docs/CONTRACTS.md` | contracts and JSON schemas |
@@ -54,7 +54,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 - `SIGNALS-API.md` (30 lines): VCC API (browsing only)
 - `SLICES.md` (45 lines): Connectome slice contract (`connectome-slice/1`)
 - `TERMINOLOGY.md` (33 lines): Terminology notes
-- `UI-CHECK.md` (76 lines): UI-CHECK (T-076 onwards)
+- `UI-CHECK.md` (87 lines): UI-CHECK (T-076 onwards)
 
 ### `docs/examples/`
 - `concept.json` (9 lines)
@@ -179,7 +179,7 @@ Node >= 18, no dependencies yet. Governed knowledge graph: Marketplace content t
 
 ### `ui/`
 - `.gitkeep` (0 lines)
-- `graph.html` (138 lines): VCC-FHIR connectome graph (prototype)
+- `graph.html` (176 lines): VCC-FHIR connectome graph (prototype)
 - `index.html` (107 lines): VCC-FHIR connectome browser (prototype)
 - `market.html` (54 lines): VCC-FHIR Marketplace value view (prototype)
 

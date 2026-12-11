@@ -74,3 +74,14 @@ Checked 2026-12-11 with Playwright against the real Market build (`d42a0c3`), 12
 | 37 | Reviewed-clinical edge | **No such edge exists in the real build** (175 structural, 7 terminology). The API is covered by the explorer selftest (example edge: reviewer, evidence, shown in the reviewed view). The panel was drawn from a **mocked** response built from `docs/examples/edge-reviewed-clinical.json`: class, "reviewed by example-reviewer", evidence, context, "Relationship (reviewed clinical)" | pass (mocked) |
 | 38 | Version history | the build (commit, snapshot) and, when the last Update changed the package, its change; says only the last Update is stored, not a full history. A package changed by an Update was covered by the selftest only (no real diff at hand) | pass |
 | 39 | Width 1280 and 390; script errors; external requests | no sideways scroll; none; none | pass |
+
+## S8.06a: mode switcher and Global overview (`/graph.html?mode=global`)
+Checked 2026-12-11 with Playwright against the real Market build, 1280 and 390 wide, Cytoscape in headless (no-canvas) mode (the drawn picture was not seen, as in S8.04b).
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 40 | Global mode, Show all | Concepts 56, Pathways 8, Case analytics 20, Cohort analytics 18, Other CCIS content 21 (all 123 nodes) | pass |
+| 41 | Reviewed only | Concepts 8, other groups 0, "115 hidden because not reviewed" | pass |
+| 42 | Click an item (a pathway) | Concept explorer opens on it, neighbours expanded, detail panel shown | pass |
+| 43 | Back to Global | overview returns; address is `?mode=global` | pass |
+| 44 | `?q=4548-4` (no mode) | Concept explorer as before | pass |
+| 45 | Width 1280 and 390; script errors; external requests | no sideways scroll; none; none | pass |

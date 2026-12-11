@@ -21,10 +21,13 @@ a{color:inherit}.mut{color:var(--mut)}
 <h1>Connectome graph</h1>
 <p><a href="/">Connectome browser</a> | <a href="/market.html">Marketplace value view</a></p>
 <div id="status" class="mut" aria-live="polite">Loading...</div>
-<form class="bar" id="sf" role="search"><input id="q" type="search" placeholder="Search a code or name, e.g. 4548-4" aria-label="Search"><button type="submit">Search</button>
-  <button type="button" id="fit">Fit</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">-</button></form>
+<div class="bar" role="group" aria-label="Browsing mode"><button id="m-global" aria-selected="false">Global</button><button id="m-concept" aria-selected="true">Concept explorer</button></div>
 <div class="bar" role="group" aria-label="Review toggle"><button id="rv-all" aria-selected="true">Show all</button><button id="rv-rev" aria-selected="false">Reviewed only</button>
   <button id="view" aria-pressed="false">List view</button><span id="hidden" class="mut" aria-live="polite"></span></div>
+<section id="global" aria-live="polite" aria-label="Global overview" hidden></section>
+<div id="explore">
+<form class="bar" id="sf" role="search"><input id="q" type="search" placeholder="Search a code or name, e.g. 4548-4" aria-label="Search"><button type="submit">Search</button>
+  <button type="button" id="fit">Fit</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">-</button></form>
 <fieldset class="bar" style="border:0;padding:0" id="cls"><legend class="mut">Edge classes</legend></fieldset>
 <div id="hits" aria-live="polite"></div>
 <div id="info" class="mut" aria-live="polite">Search, then click a node to expand its neighbours.</div>
@@ -32,6 +35,7 @@ a{color:inherit}.mut{color:var(--mut)}
 <div id="list" class="wrap" hidden><table><thead><tr><th>Item</th><th>Type</th><th>Review</th></tr></thead><tbody id="lb"></tbody></table></div>
 <section id="detail" aria-live="polite" aria-label="Details" hidden><h2 id="dt"></h2><div id="dnote" class="mut"></div><dl id="dl"></dl><h3>Version history</h3><div id="dh" class="mut"></div></section>
 <div id="cap" class="bar" hidden><span id="capt"></span><button id="more">Show 40 more</button></div>
+</div>
 <p class="key mut"><span><i class="sw" style="background:var(--c-concept)"></i>concept</span><span><i class="sw" style="background:var(--c-package)"></i>package</span><span><i class="sw" style="background:var(--c-other)"></i>other</span><span>solid line: reviewed-clinical; dotted: terminology; dashed: structural or proposed; dashed and faded: draft or proposed item</span></p>
 <script src="/vendor/cytoscape/cytoscape.min.js"></script>
 <script>
@@ -52,6 +56,12 @@ const cy = cytoscape({ container: $('cy'), wheelSensitivity: .3, elements: [],
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const CLASSES = ['structural', 'terminology', 'proposed', 'reviewed-clinical'];
 let review = store.get('vcc.review') === 'reviewed' ? 'reviewed' : 'all', listView = false, startId = null, cap = Math.max(1, Number(new URLSearchParams(location.search).get('cap')) || 40);
+let mode = new URLSearchParams(location.search).get('mode') === 'global' ? 'global' : 'concept', run = 0;
+const GROUPS = [   // S8.06a: [heading, node types asked for, which of those nodes belong]
+  ['Concepts', 'concept'], ['Pathways', 'pathway,ccis-pathway'],
+  ['Case analytics', 'analytic,profile', n => n.type === 'profile' || String(n.key).startsWith('case-')],
+  ['Cohort analytics', 'analytic,disease-module', n => n.type === 'disease-module' || String(n.key).startsWith('cohort-')],
+  ['Other CCIS content', 'ccis-element,ccis-element-group,ccis-analytics-package']];
 const STEP = 40, on = new Set(CLASSES), M = { nodes: new Map(), edges: new Map() };   // M holds everything fetched; the canvas shows a filtered, capped part of it
 const isDraft = x => x.reviewState !== 'reviewed';
 const nodeData = n => ({ id: n.id, label: String(n.label || n.id).slice(0, 40), full: n.label || n.id, type: n.type, color: colorOf(n.type), draft: isDraft(n) });
@@ -73,8 +83,9 @@ function render() {
   $('cap').hidden = !v.capHidden; $('capt').textContent = v.capHidden ? `${v.capHidden} more hidden (at most ${cap} nodes are drawn).` : '';
   $('hidden').textContent = review === 'reviewed' && v.hiddenReview ? `${v.hiddenReview} hidden because not reviewed` : '';
   $('lb').replaceChildren(); for (const n of v.drawn) { const tr = $('lb').insertRow(); { const a = document.createElement('a'); a.href = '#'; a.textContent = n.full; a.onclick = ev => { ev.preventDefault(); detail(n.id); }; tr.insertCell().append(a); } tr.insertCell().textContent = n.type; const c = tr.insertCell(); c.textContent = n.draft ? 'draft' : 'reviewed'; if (n.draft) tr.className = 'draft'; }
+  $('view').hidden = mode === 'global';
   $('cy').hidden = listView; $('list').hidden = !listView; $('view').textContent = listView ? 'Graph view' : 'List view'; $('view').setAttribute('aria-pressed', String(listView));
-  if (!listView) cy.resize();
+  if (!listView && mode === 'concept') cy.resize();
   return v;
 }
 
@@ -98,6 +109,31 @@ async function detail(id) {   // S8.05: click a node or an edge
     $('dh').textContent = [b ? `Built from Marketplace ${b.commit ? b.commit.slice(0, 8) : '?'} (snapshot ${b.snapshot || '?'}).` : 'No build record.', lu ? `Last Update (${(lu.fromCommit || '?').slice(0, 8)} to ${(lu.toCommit || '?').slice(0, 8)}): ${lu.change}.` : '', h.note].filter(Boolean).join(' ');
   } catch (e) { $('detail').hidden = false; $('dt').textContent = 'Details'; $('dl').replaceChildren(); $('dnote').textContent = String(e.message || e); $('dh').textContent = ''; }
 }
+async function overview() {   // S8.06a: every node, grouped
+  const mine = ++run; $('hidden').textContent = '';
+  try {
+    const got = await Promise.all(GROUPS.map(g => get(`/graph/nodes?limit=200&reviewState=${review}&nodeType=${g[1]}`)));
+    if (mine !== run || mode !== 'global') return;
+    let hidden = 0; const out = [];
+    GROUPS.forEach(([name, , keep], i) => {
+      const d = got[i], items = d.items.filter(keep || (() => true)), box = document.createElement('details'), head = document.createElement('summary'), ul = document.createElement('ul');
+      head.textContent = `${name} (${items.length})`; box.append(head, ul);
+      for (const n of items) { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = n.label; a.onclick = ev => { ev.preventDefault(); open(n); }; li.append(a, ` (${n.type}, ${n.reviewState === 'reviewed' ? 'reviewed' : 'draft'})`); ul.append(li); }
+      if (d.total > d.items.length) { const li = document.createElement('li'); li.textContent = `Only ${d.items.length} of ${d.total} were sent.`; ul.append(li); }
+      out.push(box);
+    });
+    // a node type can be asked for by two groups, so hidden nodes are counted once, from the unfiltered list
+    hidden = (await get(`/graph/nodes?limit=1&reviewState=${review}`)).hiddenCount;
+    if (mine !== run || mode !== 'global') return;
+    $('global').replaceChildren(...out); $('hidden').textContent = hidden ? `${hidden} hidden because not reviewed` : '';
+  } catch (e) { if (mine === run) $('global').textContent = String(e.message || e); }
+}
+function setMode(m) {
+  mode = m; for (const k of ['global', 'concept']) $('m-' + k).setAttribute('aria-selected', String(k === m));
+  $('global').hidden = m !== 'global'; $('explore').hidden = m !== 'concept'; $('detail').hidden = true;
+  render(); if (m === 'global') overview();
+}
+function open(n) { setMode('concept'); $('q').value = n.id; show(n); detail(n.id); expand(n.id); }
 async function expand(id) {
   $('info').textContent = 'Expanding...';
   try {
@@ -119,13 +155,15 @@ async function search(text) {
   } catch (e) { $('info').textContent = String(e.message || e); }
 }
 for (const c of CLASSES) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = true; i.onchange = () => { i.checked ? on.add(c) : on.delete(c); render(); }; l.append(i, ' ' + c + ' '); $('cls').append(l); }
-function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); }
+function setReview(v) { review = v; store.set('vcc.review', v); $('rv-all').setAttribute('aria-selected', String(v === 'all')); $('rv-rev').setAttribute('aria-selected', String(v === 'reviewed')); render(); if (mode === 'global') overview(); }
 $('rv-all').onclick = () => setReview('all'); $('rv-rev').onclick = () => setReview('reviewed');
 $('view').onclick = () => { listView = !listView; render(); };
 $('more').onclick = () => { cap += STEP; render(); };
 cy.on('tap', 'node', ev => { detail(ev.target.id()); expand(ev.target.id()); });
 cy.on('tap', 'edge', ev => detail(ev.target.id()));
 setReview(review);
+setMode(mode);
+$('m-global').onclick = () => { history.replaceState(null, '', '?mode=global'); setMode('global'); }; $('m-concept').onclick = () => { history.replaceState(null, '', location.pathname); setMode('concept'); };
 $('sf').onsubmit = ev => { ev.preventDefault(); search($('q').value.trim()); };
 $('fit').onclick = () => cy.fit(undefined, 30);
 $('zin').onclick = () => cy.zoom({ level: cy.zoom() * 1.3, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
