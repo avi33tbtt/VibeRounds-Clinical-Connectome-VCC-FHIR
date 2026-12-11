@@ -46,7 +46,9 @@ const VENDOR_NPM = () => {   // url path -> { file, sha256 } for each npm file a
 };
 
 function defaults(o) {
-  const cacheDir = o.cacheDir || path.join(ROOT, 'cache');
+  let cacheDir = o.cacheDir || path.join(ROOT, 'cache');
+  // Fresh checkouts and hosts without a disk (Render free) have no cache/working: fall back to the committed seed snapshot (seed/working).
+  if (!o.connectome && !o.cacheDir && !fs.existsSync(path.join(cacheDir, 'working', 'connectome.json')) && fs.existsSync(path.join(ROOT, 'seed', 'working', 'connectome.json'))) cacheDir = path.join(ROOT, 'seed');
   let connectome = o.connectome, loaded = !!o.connectome;
   if (!connectome) {
     const f = path.join(cacheDir, 'working', 'connectome.json');
