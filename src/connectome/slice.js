@@ -15,10 +15,10 @@ const { checkWhen } = require('./when');
 const FORMAT = 'connectome-slice/1';
 const STATUSES = ['draft', 'released'];
 const PACKAGE_TYPES = ['pathway', 'analytics-package', 'disease-module', 'profile', 'form', 'rule'];
-const KINDS = ['element', 'group', 'pathway', 'form', 'rule', 'analytics-spec', 'fhir-path'];
+const KINDS = ['element', 'group', 'pathway', 'form', 'rule', 'analytics-spec', 'module', 'fhir-path'];
 const RELATION_TYPES = {
   requires:   { from: ['element', 'pathway', 'rule', 'analytics-spec'], to: ['element'] },
-  signals:    { from: ['element', 'group'], to: ['pathway', 'element', 'analytics-spec'] },   // S5.12c2a: an element may signal a Case analytic (Market S5.12c1)
+  signals:    { from: ['element', 'group'], to: ['pathway', 'element', 'analytics-spec', 'module'] },   // S5.12c2a: an element may signal a Case analytic (Market S5.12c1); S5.12d2: or a Cohort disease module (Market S5.12d1)
   memberOf:   { from: ['element'], to: ['group'] },
   measuredBy: { from: ['element'], to: ['form', 'fhir-path'] },
   involves:   { from: ['pathway'], to: ['pathway'] }
@@ -229,6 +229,17 @@ if (require.main === module && process.argv.includes('--selftest')) {
     assert.ok(ok(x).some(e => /to\.kind/.test(e)), 'a signal to a form is still refused');
     x.relations[x.relations.length - 1] = { ...x.relations[0], id: 'fever-memberof-spec', relationType: 'memberOf', to: { kind: 'analytics-spec', id: 'dm.hba1c-recency' } }; seal(x);
     assert.ok(ok(x).some(e => /to\.kind/.test(e)), 'only signals may end at an analytics-spec'); }
+
+  // S5.12d2: a signal may end at a module node (a Cohort disease module); only signals, and a module never starts a relation; same rule as Market S5.12d1
+  { const x = load(); x.nodes.push({ kind: 'module', id: 'dm2', version: '0.1.0', name: 'Type 2 diabetes' });
+    x.relations.push({ ...x.relations[0], id: 'fever-signals-dm2-module', relationType: 'signals', to: { kind: 'module', id: 'dm2' } }); seal(x);
+    assert.deepStrictEqual(ok(x), [], 'a signal to a module is valid');
+    x.relations[x.relations.length - 1] = { ...x.relations[0], id: 'fever-memberof-module', relationType: 'memberOf', to: { kind: 'module', id: 'dm2' } }; seal(x);
+    assert.ok(ok(x).some(e => /to\.kind/.test(e)), 'only signals may end at a module');
+    x.relations[x.relations.length - 1] = { ...x.relations[0], id: 'fever-requires-module', relationType: 'requires', to: { kind: 'module', id: 'dm2' } }; seal(x);
+    assert.ok(ok(x).some(e => /to\.kind/.test(e)), 'requires may not end at a module');
+    x.relations[x.relations.length - 1] = { ...x.relations[0], id: 'module-signals-fever', relationType: 'signals', from: { kind: 'module', id: 'dm2' }, to: x.relations[0].from }; seal(x);
+    assert.ok(ok(x).some(e => /from\.kind/.test(e)), 'a module never starts a relation'); }
 
   // each broken slice is refused with the path of the fault
   const cases = [

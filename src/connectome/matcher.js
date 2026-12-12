@@ -263,5 +263,10 @@ if (require.main === module && process.argv.includes('--selftest')) {
     const withSpec = { ...merged, nodes: [...merged.nodes, { kind: 'analytics-spec', id: 'dm.hba1c-recency', version: '0.1.0', name: 'HbA1c recency' }], relations: [...merged.relations, sig] };
     const items = extractBundle(JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'pt-dm2-a.json'), 'utf8'))).items;
     assert.deepStrictEqual(match(withSpec, items, { demo: true }), run('pt-dm2-a', true)); }
+  // S5.12d2: likewise an element's signal to a Cohort disease module (kind module) gives no suggestion here
+  { const sig = { id: 'dm2-signals-dm2-module', relationType: 'signals', from: { kind: 'element', id: 'dm.type-2-diabetes' }, to: { kind: 'module', id: 'dm2' }, rationale: 'Demo only.', source: 'authored', reviewStatus: 'draft', version: '0.1.0' };
+    const withMod = { ...merged, nodes: [...merged.nodes, { kind: 'module', id: 'dm2', version: '0.1.0', name: 'Type 2 diabetes' }], relations: [...merged.relations, sig] };
+    const items = extractBundle(JSON.parse(fs.readFileSync(path.join(root, 'fixtures', 'pt-dm2-a.json'), 'utf8'))).items;
+    assert.deepStrictEqual(match(withMod, items, { demo: true }), run('pt-dm2-a', true)); }
   console.log('matcher selftest passed');
 }
