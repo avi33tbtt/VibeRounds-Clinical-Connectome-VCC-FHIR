@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- S5.12d2 (2026-12-12): slice relations: `signals` may end at a node of kind `module` (a Cohort disease module, Market S5.12d1); only `signals` may end there and a module never starts a relation. The matcher says nothing about it. `docs/SLICES.md` updated.
 - S8.15g3 (security findings 7, 8, 10): listens on 127.0.0.1 by default (HOST wins, 0.0.0.0 on Render); Host check (421, `VCC_ALLOWED_HOSTS`); Content-Security-Policy and Referrer-Policy on every answer; HSTS when the request came over HTTPS; selftest extended.
 
 - S8.15a (T-090): full test run 38/38 with and without a Marketplace clone; encyclopedia reader now skips the other Marketplace types (analytics-spec and five more) instead of failing (fixed 2 selftests); README rewritten; docs/KNOWN-LIMITS.md added. Tag and first release (T-091) wait for the other repos and the owner's security decision.
