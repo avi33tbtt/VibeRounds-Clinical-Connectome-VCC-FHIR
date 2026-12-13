@@ -19,7 +19,9 @@ const S = require('../connectome/schema');
 const { extractCcis, renderCcisSection } = require('./ccis');
 
 const FORMAT = 'vcc-fhir/marketplace-concepts/1';
-const SYS = { SNOMED: S.SYSTEMS.snomed, LOINC: S.SYSTEMS.loinc, ICD10: S.SYSTEMS.icd10, RXNORM: S.SYSTEMS.rxnorm };
+// Marketplace files name a system as people write it ("SNOMED CT", "ICD-10", "RxNorm") or in the short form ("SNOMED", "ICD10"); both are accepted.
+const SYS = { SNOMED: S.SYSTEMS.snomed, SNOMEDCT: S.SYSTEMS.snomed, LOINC: S.SYSTEMS.loinc, ICD10: S.SYSTEMS.icd10, RXNORM: S.SYSTEMS.rxnorm };
+const sysKey = (name) => String(name).toUpperCase().replace(/[^A-Z0-9]/g, '');
 const SYSTEM_LABEL = { [S.SYSTEMS.snomed]: 'SNOMED CT', [S.SYSTEMS.loinc]: 'LOINC', [S.SYSTEMS.icd10]: 'ICD-10', [S.SYSTEMS.rxnorm]: 'RxNorm' };
 const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const keyOf = s => String(s).toLowerCase().replace(/_/g, '-');
@@ -39,7 +41,7 @@ function extractConcepts(mp) {
 
   const addPkg = (type, key, extra) => { const id = S.packageId(type, key); pkgs.set(id, Object.assign({ id, type, key, direct: new Set(), effective: new Set() }, extra)); return id; };
   const addConcept = (sysName, code, label, pkgId, role, via, detail) => {
-    const system = SYS[String(sysName).toUpperCase()];
+    const system = SYS[sysKey(sysName)];
     if (!system) { problem(pkgId, `unknown code system "${sysName}" for code "${code}"`); return null; }
     code = String(code);
     if (!S.validateNode({ id: S.conceptId(system, code), kind: 'concept', system, code, display: 'x', version: 'unpinned', status: 'unverified' }).ok) { problem(pkgId, `code "${code}" is not a valid concept code`); return null; }
@@ -345,6 +347,10 @@ module.exports.selftest = async function selftest() {
   assert.strictEqual(JSON.stringify(extractConcepts(mkMp(clone(manifest), Object.fromEntries(Object.entries(files).reverse())))), JSON.stringify(r));
   // every concept id is a valid concept node
   for (const c of r.concepts) assert.ok(S.validateNode({ id: c.id, kind: 'concept', system: c.system, code: c.code, display: c.labels[0] || c.code, version: 'unpinned', status: 'unverified' }).ok, c.id);
+
+  // a system may be named as people write it
+  for (const [n, sys] of [['SNOMED CT', S.SYSTEMS.snomed], ['SNOMED', S.SYSTEMS.snomed], ['ICD-10', S.SYSTEMS.icd10], ['ICD10', S.SYSTEMS.icd10], ['RxNorm', S.SYSTEMS.rxnorm], ['LOINC', S.SYSTEMS.loinc]]) assert.strictEqual(SYS[sysKey(n)], sys, n);
+  assert.strictEqual(SYS[sysKey('MADEUP')], undefined);
 
   // bad inputs are reported, never guessed
   const badFiles = clone(files);
