@@ -380,7 +380,7 @@ module.exports.selftest = async function selftest() {
     const rr = extractConcepts(mp);
     assert.deepStrictEqual(rr.problems, [], 'real Marketplace has integrity problems: ' + JSON.stringify(rr.problems));
     const n = t => rr.packages.filter(p => (p.type === 'analytic' ? p.family + ' analytic' : p.type) === t).length;
-    assert.deepStrictEqual([n('pathway'), n('profile'), n('disease-module'), n('case analytic'), n('cohort analytic')], [3, 3, 3, 17, 15]);
+    assert.deepStrictEqual([n('pathway'), n('profile'), n('disease-module'), n('case analytic'), n('cohort analytic')], [8, 8, 6, 24, 36]);
     const a1c = S.conceptId(S.SYSTEMS.loinc, '4548-4');
     assert.ok(rr.packages.find(p => p.id === 'package|disease-module|dm2').concepts.includes(a1c));
     assert.ok(rr.packages.find(p => p.id === 'package|analytic|case-dm2-hba1c-control').concepts.includes(a1c));

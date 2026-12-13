@@ -171,7 +171,7 @@ module.exports.selftest = async function selftest() {
     assert.deepStrictEqual(rr.problems, [], 'real Marketplace: ' + JSON.stringify(rr.problems));
     const fhirN = rr.nodes.filter(n => !n.packageType.startsWith('ccis-')), ccisN = rr.nodes.filter(n => n.packageType.startsWith('ccis-'));
     const cnt = t => fhirN.filter(n => n.packageType === t).length;
-    assert.deepStrictEqual([cnt('pathway'), cnt('profile'), cnt('disease-module'), cnt('analytic')], [3, 3, 3, 32]);   // 17 case + 15 cohort analytics
+    assert.deepStrictEqual([cnt('pathway'), cnt('profile'), cnt('disease-module'), cnt('analytic')], [8, 8, 6, 60]);   // 24 case + 36 cohort analytics
     assert.strictEqual(ccisN.length, new Set(mp.entries().map(e => e.id)).size);
     for (const n of rr.nodes) assert.ok(S.validateNode(n).ok, n.id);
     const manifestSha = new Map(mp.fhirFiles().map(f => [f.path, f.sha256]));
