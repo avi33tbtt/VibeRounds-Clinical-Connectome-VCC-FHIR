@@ -219,7 +219,7 @@ if (require.main === module && process.argv.includes('--selftest')) {
     a.relations[i].when = W; seal(a); assert.deepStrictEqual(ok(a), [], 'when on a signals relation is accepted');
     assert.deepStrictEqual(mergeSlices([a]).relations.find(r => r.id === a.relations[i].id).when, W, 'merge keeps when');
     const b = load(); b.relations[0].when = W; seal(b); assert.ok(ok(b).some(e => /relations\[\d+\]\.when: only a signals relation/.test(e)), 'when on another type is refused');
-    const c = withSignal(); c.relations[i].when = { op: 'present', concept: 'http://loinc.org|8310-5' }; seal(c); assert.ok(ok(c).some(e => /\.when\.op: must be recency or form-completed/.test(e)), 'a bad condition is refused with its path');
+    const c = withSignal(); c.relations[i].when = { op: 'present', concept: 'http://loinc.org|8310-5' }; seal(c); assert.ok(ok(c).some(e => /\.when\.op: must be recency, form-completed or value/.test(e)), 'a bad condition is refused with its path');
     const d = withSignal(); d.relations[i].when = W; assert.ok(ok(d).some(e => /checksum/.test(e)), 'adding when without sealing breaks the checksum'); }
   // S5.12c2a: a signal may end at an analytics-spec node (not a form, not a rule); the same rule as Market scripts/relation-schema.js
   { const x = load(); x.nodes.push({ kind: 'analytics-spec', id: 'dm.hba1c-recency', version: '0.1.0', name: 'HbA1c recency' });
