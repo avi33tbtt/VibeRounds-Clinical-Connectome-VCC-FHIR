@@ -171,7 +171,12 @@ module.exports.selftest = async function selftest() {
     assert.deepStrictEqual(rr.problems, [], 'real Marketplace: ' + JSON.stringify(rr.problems));
     const fhirN = rr.nodes.filter(n => !n.packageType.startsWith('ccis-')), ccisN = rr.nodes.filter(n => n.packageType.startsWith('ccis-'));
     const cnt = t => fhirN.filter(n => n.packageType === t).length;
-    assert.deepStrictEqual([cnt('pathway'), cnt('profile'), cnt('disease-module'), cnt('analytic')], [8, 8, 6, 60]);   // 24 case + 36 cohort analytics
+    // Expected counts come from the clone's own manifest, so they follow the Marketplace as it grows. Each must be at least 1: an empty read must not pass.
+    const man = JSON.parse(fs.readFileSync(path.join(realDir, 'fhir', 'manifest.json'), 'utf8'));
+    const want = { pathway: man.case.pathways.length, profile: man.files.filter(f => f.role === 'profile').length, 'disease-module': man.cohort.modules.length,
+      'case analytic': man.case.analytics.length, 'cohort analytic': man.cohort.analytics.length };
+    for (const [k, v] of Object.entries(want)) assert.ok(v >= 1, `manifest lists no ${k}`);
+    assert.deepStrictEqual([cnt('pathway'), cnt('profile'), cnt('disease-module'), cnt('analytic')], [want.pathway, want.profile, want['disease-module'], want['case analytic'] + want['cohort analytic']]);
     assert.strictEqual(ccisN.length, new Set(mp.entries().map(e => e.id)).size);
     for (const n of rr.nodes) assert.ok(S.validateNode(n).ok, n.id);
     const manifestSha = new Map(mp.fhirFiles().map(f => [f.path, f.sha256]));
