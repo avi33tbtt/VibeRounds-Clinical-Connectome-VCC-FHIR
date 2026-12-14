@@ -13,7 +13,9 @@ const crypto = require('crypto');
 const FORMAT = 'vibe-encyclopedia/1';
 const TYPES = { 'encyclopedia-element': 'elements', 'relation-set': 'relationSets' };
 // Other types the Marketplace index lists (it has a validator for each). Slices need only elements and relation sets, so these entries are skipped, not read.
-const OTHER_TYPES = new Set(['analytics-spec', 'cql-library', 'decision-support-package', 'form', 'terminology-reference', 'trajectory-definition']);
+const OTHER_TYPES = new Set(['analytics-spec', 'cql-library', 'decision-support-package', 'form', 'terminology-reference', 'trajectory-definition',
+  // S25.02 (W73): package format v2 adds three types. Like the others, they are listed in the index and skipped here: slices need only elements and relation sets.
+  'clinical-rule', 'agentic-workflow', 'hybrid']);
 const ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
 
@@ -81,6 +83,11 @@ if (require.main === module && process.argv.includes('--selftest')) {
     refused([{ ...entries[0], type: 'other' }], 'unknown-type');
     index([...entries, { id: 'dm.spec', type: 'analytics-spec', version: '0.1.0', status: 'draft', path: 'encyclopedia/analytics-spec/dm.spec/0.1.0.json', checksum: 'sha256:' + '0'.repeat(64) }]);
     assert.strictEqual(readEncyclopedia(dir).elements.length, 2, 'a listed analytics-spec is skipped, not read');
+    for (const type of ['clinical-rule', 'agentic-workflow', 'hybrid']) {
+      index([...entries, { id: 'ckd.rule', type, version: '0.1.0', status: 'draft', path: `encyclopedia/${type}/ckd.rule/0.1.0.json`, checksum: 'sha256:' + '0'.repeat(64) }]);
+      assert.strictEqual(readEncyclopedia(dir).elements.length, 2, `a listed ${type} is skipped, not read`);
+    }
+    refused([{ ...entries[0], type: 'clinical-rules' }], 'unknown-type');
     index(entries);
     fs.appendFileSync(path.join(dir, entries[0].path), ' ');
     assert.throws(() => readEncyclopedia(dir), e => e.code === 'checksum', 'an edited file is refused');

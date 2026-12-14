@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- S25.02 / W73 (VCC row): the encyclopedia reader skips the three package v2 types (clinical-rule, agentic-workflow, hybrid) like the other Marketplace types instead of refusing the whole encyclopedia; selftest added; 38 selftests pass with Marketplace `bef9a80` and with a v2 copy that holds a real clinical-rule item. No other code changed.
 - S5.12d2 (2026-12-12): slice relations: `signals` may end at a node of kind `module` (a Cohort disease module, Market S5.12d1); only `signals` may end there and a module never starts a relation. The matcher says nothing about it. `docs/SLICES.md` updated.
 - S8.15g3 (security findings 7, 8, 10): listens on 127.0.0.1 by default (HOST wins, 0.0.0.0 on Render); Host check (421, `VCC_ALLOWED_HOSTS`); Content-Security-Policy and Referrer-Policy on every answer; HSTS when the request came over HTTPS; selftest extended.
 
